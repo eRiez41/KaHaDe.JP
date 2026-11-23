@@ -29,14 +29,14 @@
     auth.isAdmin
       ? [
           { key: 'dashboard', label: 'Dashboard' },
-          { key: 'bab', label: 'Bab' },
+          { key: 'bab', label: 'Kotoba' },
           { key: 'kanji', label: 'Kanji' },
           { key: 'ubah-kata', label: 'Perubahan Kata' },
           { key: 'settings', label: 'Settings' },
         ]
       : [
           { key: 'dashboard', label: 'Dashboard' },
-          { key: 'bab', label: 'Bab' },
+          { key: 'bab', label: 'Kotoba' },
           { key: 'kanji', label: 'Kanji' },
           { key: 'ubah-kata', label: 'Perubahan Kata' },
         ],

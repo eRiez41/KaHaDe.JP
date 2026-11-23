@@ -174,9 +174,9 @@
 <section class="space-y-6">
   <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div class="space-y-2">
-      <h1 class="text-headline-lg font-bold tracking-tight sm:text-headline-xl">Bab</h1>
+      <h1 class="text-headline-lg font-bold tracking-tight sm:text-headline-xl">Kotoba</h1>
       <p class="text-body-md text-on-surface-variant">
-        {totalBab} bab · {totalKata} kata · {totalAudio} audio siap
+        {totalBab} kotoba · {totalKata} kata · {totalAudio} audio siap
       </p>
     </div>
 
@@ -258,7 +258,7 @@
           <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h5A1.5 1.5 0 0 1 12 5.5v13a1 1 0 0 1-2 0V6H6v12a1 1 0 0 1-2 0V5.5Zm8.5 0A1.5 1.5 0 0 1 14 4h4.5A1.5 1.5 0 0 1 20 5.5v13a1 1 0 0 1-2 0V6h-3.5v12.5a1 1 0 0 1-2 0V5.5Z" />
         </svg>
       </div>
-      <h2 class="mt-3 text-title-md">Belum ada bab</h2>
+      <h2 class="mt-3 text-title-md">Belum ada kotoba</h2>
       <p class="mx-auto mt-1 max-w-md text-body-md text-on-surface-variant">
         Buat bab pertama dulu, lalu tambahkan kata atau import JSON di dalamnya.
       </p>
