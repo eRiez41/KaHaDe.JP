@@ -60,10 +60,12 @@
     return { name: 'dashboard', id: null }
   }
 
+  const APP_TAP_MS = 400
+
   let route = $state(parseRoute())
   let systemDark = $state(false)
-  let adminTapCount = $state(0)
-  let adminTapTimer = $state(null)
+  let appTapCount = $state(0)
+  let appTapTimer = $state(null)
   let adminLoginOpen = $state(false)
   let adminLoginError = $state('')
 
@@ -80,6 +82,14 @@
 
   onMount(() => {
     const syncFromHash = () => {
+      // A route change cancels a pending app-icon tap so navigation elsewhere
+      // cannot be overridden by an older single tap.
+      if (appTapTimer) {
+        clearTimeout(appTapTimer)
+      }
+      appTapTimer = null
+      appTapCount = 0
+
       route = parseRoute()
       if (route.name === 'settings' && !auth.isAdmin) {
         window.location.hash = '#dashboard'
@@ -101,8 +111,8 @@
     return () => {
       window.removeEventListener('hashchange', syncFromHash)
       media.removeEventListener('change', syncTheme)
-      if (adminTapTimer) {
-        clearTimeout(adminTapTimer)
+      if (appTapTimer) {
+        clearTimeout(appTapTimer)
       }
     }
   })
@@ -111,43 +121,46 @@
     settings.persist({ ...$settings, theme: isDark ? 'light' : 'dark' })
   }
 
-  function handleThemeTap() {
-    if (auth.isAdmin) {
-      logout()
-      route = parseRoute()
-      if (route.name === 'settings') {
-        window.location.hash = '#dashboard'
-        route = { name: 'dashboard', id: null }
+  // Double-tapping the app logo toggles admin mode. The home navigation is
+  // delayed just enough to tell a double tap from a single tap, so entering
+  // admin mode never kicks the user away from the page they were on.
+  function handleAppTap(event) {
+    event.preventDefault()
+
+    appTapCount += 1
+    if (appTapTimer) {
+      clearTimeout(appTapTimer)
+    }
+
+    if (appTapCount >= 2) {
+      appTapCount = 0
+      appTapTimer = null
+      if (auth.isAdmin) {
+        logout()
+        if (route.name === 'settings') {
+          route = { name: 'dashboard', id: null }
+          window.location.hash = '#dashboard'
+        }
+      } else {
+        adminLoginOpen = true
+        adminLoginError = ''
       }
-      window.location.reload()
       return
     }
-    adminTapCount += 1
-    if (adminTapTimer) {
-      clearTimeout(adminTapTimer)
-    }
-    if (adminTapCount >= 2) {
-      adminTapCount = 0
-      adminLoginOpen = true
-      adminLoginError = ''
-      return
-    }
-    adminTapTimer = setTimeout(() => {
-      adminTapCount = 0
-    }, 600)
-    toggleTheme()
+
+    appTapTimer = setTimeout(() => {
+      appTapTimer = null
+      appTapCount = 0
+      window.location.hash = '#dashboard'
+    }, APP_TAP_MS)
   }
 
   function handleAdminLogin(pw) {
     if (login(pw)) {
       adminLoginOpen = false
       adminLoginError = ''
-      route = { name: 'settings', id: null }
-      window.location.hash = '#settings'
-      // ensure route reflects
-      setTimeout(() => {
-        route = parseRoute()
-      }, 0)
+      // Stay on the current page. The nav items and admin-only controls react
+      // to auth.isAdmin; no hash change or reload is needed.
       return
     }
     adminLoginError = 'Password salah.'
@@ -162,8 +175,9 @@
       <a
         href="#dashboard"
         class="flex shrink-0 items-center gap-2"
-        aria-label="KaHaDe.JP — Kata Hapalan Dengar Japan"
-        title="KaHaDe.JP — Kata Hapalan Dengar Japan"
+        aria-label="KaHaDe.JP — ketuk dua kali untuk mode admin"
+        title="KaHaDe.JP — ketuk dua kali untuk mode admin"
+        onclick={handleAppTap}
       >
         <span
           class="grid h-10 w-10 place-items-center rounded-lg bg-primary-container text-label-lg font-bold text-primary-on-container"
@@ -191,9 +205,9 @@
       <button
         type="button"
         class="icon-btn shrink-0"
-        onclick={handleThemeTap}
-        aria-label={auth.isAdmin ? 'Keluar mode admin' : isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
-        title={auth.isAdmin ? 'Mode Admin (keluar)' : isDark ? 'Mode terang' : 'Mode gelap'}
+        onclick={toggleTheme}
+        aria-label={isDark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'}
+        title={isDark ? 'Mode terang' : 'Mode gelap'}
       >
         {#if isDark}
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">

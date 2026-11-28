@@ -12,6 +12,7 @@
   import { createKanjiLessonStore } from '../../lib/kanji-lesson-store.svelte.js'
   import { player } from '../../lib/player.js'
   import { toast } from '../../lib/toast.svelte.js'
+  import { writeState } from '../../lib/ui-state.js'
   import KanjiFlashcards from './KanjiFlashcards.svelte'
   import KanjiLessonContent from './KanjiLessonContent.svelte'
   import KanjiLessonModals from './KanjiLessonModals.svelte'
@@ -36,13 +37,28 @@
 
   onMount(() => store.load())
 
+  // The first run restores the saved page; later changes to search or lesson
+  // should start again from page 1.
+  let skipInitialPageReset = true
   $effect(() => {
     store.search
     store.selectedLessonId
+    if (skipInitialPageReset) {
+      skipInitialPageReset = false
+      return
+    }
     store.resetPage()
   })
 
   $effect(() => store.clampPage())
+
+  $effect(() => {
+    writeState('kanji-lesson:view', {
+      search: store.search,
+      selectedLessonId: store.selectedLessonId,
+      page: store.page,
+    })
+  })
 
   function openCreate() {
     editing = null

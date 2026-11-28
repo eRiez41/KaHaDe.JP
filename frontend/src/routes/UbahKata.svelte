@@ -1,4 +1,6 @@
 <script>
+  import { onMount } from 'svelte'
+
   import ConjugationTabs from '../components/ubah-kata/ConjugationTabs.svelte'
   import GroupedTable from '../components/ubah-kata/GroupedTable.svelte'
   import InputSection from '../components/ubah-kata/InputSection.svelte'
@@ -7,18 +9,32 @@
   import SummaryCard from '../components/ubah-kata/SummaryCard.svelte'
   import { analyzeWord } from '../lib/conjugation/index.js'
   import { toast } from '../lib/toast.svelte.js'
+  import { readState, writeState } from '../lib/ui-state.js'
   import '../styles/ubah-kata.css'
 
   const MAX_PINS = 10
   const DEFAULT_OPEN = []
 
-  let input = $state('')
+  const saved = readState('ubah-kata:view', {})
+  let input = $state(typeof saved?.input === 'string' ? saved.input : '')
   let loading = $state(false)
   let error = $state('')
   let result = $state(null)
-  let activeIndex = $state(0)
-  let pinned = $state({})
-  let openGroups = $state({})
+  let activeIndex = $state(Number.isInteger(saved?.activeIndex) ? saved.activeIndex : 0)
+  let pinned = $state(saved?.pinned && typeof saved.pinned === 'object' ? saved.pinned : {})
+  let openGroups = $state(
+    saved?.openGroups && typeof saved.openGroups === 'object' ? saved.openGroups : {},
+  )
+
+  $effect(() => {
+    writeState('ubah-kata:view', { input, activeIndex, pinned, openGroups })
+  })
+
+  onMount(() => {
+    if (input.trim()) {
+      runAnalyze(input, { restore: true })
+    }
+  })
 
   const active = $derived(result?.candidates?.[activeIndex] ?? null)
   const activeKey = $derived(`${activeIndex}`)
@@ -41,7 +57,7 @@
       .filter((group) => group.rows.length > 0)
   })
 
-  async function runAnalyze(raw) {
+  async function runAnalyze(raw, { restore = false } = {}) {
     const value = (raw ?? input).trim()
     if (!value) {
       error = 'Masukkan kata yang ingin dianalisis.'
@@ -52,21 +68,29 @@
       return
     }
 
+    const savedIndex = restore && Number.isInteger(activeIndex) ? activeIndex : null
     error = ''
     loading = true
     try {
       const next = await analyzeWord(value)
       result = next
-      activeIndex = next.active ?? 0
-      pinned = {}
-      openGroups = {}
-      requestAnimationFrame(() => {
-        document.getElementById('uk-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      })
+      activeIndex =
+        savedIndex != null && savedIndex < next.candidates.length
+          ? savedIndex
+          : (next.active ?? 0)
+      if (!restore) {
+        pinned = {}
+        openGroups = {}
+        requestAnimationFrame(() => {
+          document.getElementById('uk-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        })
+      }
     } catch (e) {
       result = null
       error = e?.message || 'Gagal menganalisis kata.'
-      toast.error(error)
+      if (!restore) {
+        toast.error(error)
+      }
     } finally {
       loading = false
     }

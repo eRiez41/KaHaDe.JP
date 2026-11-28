@@ -1,8 +1,14 @@
 <script>
   import KanjiBabPanel from '../components/kanji/KanjiBabPanel.svelte'
   import KanjiLessonPanel from '../components/kanji/KanjiLessonPanel.svelte'
+  import { readState, writeState } from '../lib/ui-state.js'
 
-  let tab = $state('bab')
+  const savedTab = readState('kanji:tab', 'bab')
+  let tab = $state(savedTab === 'lesson' ? 'lesson' : 'bab')
+
+  $effect(() => {
+    writeState('kanji:tab', tab)
+  })
 
   const tabs = [
     {

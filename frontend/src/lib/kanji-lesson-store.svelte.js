@@ -1,13 +1,24 @@
 import { getKanjiLessons, getLessons } from './api.js'
+import { readState } from './ui-state.js'
 
 class KanjiLessonStore {
   lessons = $state([])
   items = $state([])
   status = $state('loading')
   error = $state('')
-  search = $state('')
-  page = $state(1)
-  selectedLessonId = $state('all')
+
+  // Restored from localStorage so a sleep/wake or refresh does not jump back
+  // to "Semua Lesson" page 1. Invalid values are sanitised on load().
+  savedView = readState('kanji-lesson:view', {})
+  search = $state(typeof this.savedView?.search === 'string' ? this.savedView.search : '')
+  page = $state(
+    Number.isInteger(this.savedView?.page) && this.savedView.page > 0 ? this.savedView.page : 1,
+  )
+  selectedLessonId = $state(
+    typeof this.savedView?.selectedLessonId === 'string'
+      ? this.savedView.selectedLessonId
+      : 'all',
+  )
   pageSize = 50
 
   get selectedLesson() {
