@@ -251,6 +251,29 @@ export class PlayerCore {
     })
   }
 
+  syncCurrentAfterQueueChange() {
+    if (!this.current) {
+      return
+    }
+
+    const target = this.queue.findIndex(
+      (entry) => entry.itemId === this.current.itemId && entry.lang === this.current.lang,
+    )
+    if (target === -1) {
+      return
+    }
+
+    this.current = this.queue[target]
+    this.index = target
+    updatePlayerState({
+      current: this.current,
+      queue: this.queue,
+      currentIndex: target,
+      position: this.current.itemIndex + 1,
+      total: this.itemTotal,
+    })
+  }
+
   removeItem(itemId) {
     if (!this.queue.some((entry) => entry.itemId === itemId)) {
       return
@@ -261,6 +284,9 @@ export class PlayerCore {
     const label = removed[0].kanji || removed[0].hira || removed[0].arti
     this.queue = queue
     this.itemTotal = itemTotal
+    if (Array.isArray(this.baseItems)) {
+      this.baseItems = this.baseItems.filter((entry) => entry.id !== itemId)
+    }
 
     if (wasCurrent) {
       this.stop()
@@ -288,14 +314,29 @@ export class PlayerCore {
     }
 
     const currentLang = this.current?.itemId === item.id ? this.current.lang : null
-    const refreshed = refreshQueueItem(this.queue, item)
+    const existing = this.queue.find((entry) => entry.itemId === item.id)
+    const merged = existing
+      ? {
+          ...item,
+          sourceType: existing.sourceType,
+          groupId: existing.groupId,
+          groupName: existing.groupName,
+          trackKey: existing.trackKey,
+        }
+      : item
+    const refreshed = refreshQueueItem(this.queue, merged)
     if (!refreshed) {
       return
     }
 
     this.queue = refreshed.queue
     this.itemTotal = refreshed.itemTotal
-    this.items = this.items.map((entry) => (entry.id === item.id ? item : entry))
+    this.items = this.items.map((entry) => (entry.id === item.id ? { ...entry, ...item } : entry))
+    if (Array.isArray(this.baseItems)) {
+      this.baseItems = this.baseItems.map((entry) =>
+        entry.id === item.id ? { ...entry, ...item } : entry,
+      )
+    }
 
     if (currentLang) {
       const target = this.queue.findIndex(

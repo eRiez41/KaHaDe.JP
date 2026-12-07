@@ -38,6 +38,10 @@ export function buildEntries(item, itemIndex) {
     hira: item.hira || '',
     romaji: item.romaji || '',
     arti: item.arti || '',
+    sourceType: item.sourceType || '',
+    groupId: item.groupId ?? null,
+    groupName: item.groupName || '',
+    trackKey: item.trackKey || `item:${item.id}`,
     version,
   }
 

@@ -8,6 +8,7 @@
   import GenerateModal from './components/GenerateModal.svelte'
   import MiniPlayer from './components/MiniPlayer.svelte'
   import Toast from './components/Toast.svelte'
+  import AudioPlayer from './routes/AudioPlayer.svelte'
   import BabDetail from './routes/BabDetail.svelte'
   import BabList from './routes/BabList.svelte'
   import Dashboard from './routes/Dashboard.svelte'
@@ -21,6 +22,7 @@
     dashboard: Dashboard,
     bab: BabList,
     kanji: Kanji,
+    audio: AudioPlayer,
     settings: Settings,
     'ubah-kata': UbahKata,
   }
@@ -31,6 +33,7 @@
           { key: 'dashboard', label: 'Dashboard' },
           { key: 'bab', label: 'Kotoba' },
           { key: 'kanji', label: 'Kanji' },
+          { key: 'audio', label: 'Audio' },
           { key: 'ubah-kata', label: 'Perubahan Kata' },
           { key: 'settings', label: 'Settings' },
         ]
@@ -38,6 +41,7 @@
           { key: 'dashboard', label: 'Dashboard' },
           { key: 'bab', label: 'Kotoba' },
           { key: 'kanji', label: 'Kanji' },
+          { key: 'audio', label: 'Audio' },
           { key: 'ubah-kata', label: 'Perubahan Kata' },
         ],
   )
@@ -270,6 +274,12 @@
                 d="M3 4.75A.75.75 0 0 1 3.75 4h12.5a.75.75 0 0 1 0 1.5H3.75A.75.75 0 0 1 3 4.75Zm0 10A.75.75 0 0 1 3.75 14h12.5a.75.75 0 0 1 0 1.5H3.75a.75.75 0 0 1-.75-.75ZM4.5 7.25a.75.75 0 0 0 0 1.5h11a.75.75 0 0 0 0-1.5h-11Zm0 4a.75.75 0 0 0 0 1.5h11a.75.75 0 0 0 0-1.5h-11Z"
               />
             </svg>
+          {:else if item.key === 'audio'}
+            <svg viewBox="0 0 20 20" class="h-5 w-5" fill="currentColor" aria-hidden="true">
+              <path
+                d="M18 2.5a1 1 0 0 0-1.2-.98l-8 1.8A1 1 0 0 0 8 4.3v9.2A3.5 3.5 0 1 0 10 16.5V7.2l6-1.35v5.65A3.5 3.5 0 1 0 18 14.5V2.5Z"
+              />
+            </svg>
           {:else if item.key === 'ubah-kata'}
             <svg viewBox="0 0 20 20" class="h-5 w-5" fill="currentColor" aria-hidden="true">
               <path
@@ -291,7 +301,9 @@
     </div>
   </nav>
 
-  <MiniPlayer />
+  {#if route.name !== 'audio'}
+    <MiniPlayer />
+  {/if}
   <BabFormModal />
   <ConfirmModal />
   <GenerateModal />

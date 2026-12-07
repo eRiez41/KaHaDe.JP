@@ -14,6 +14,8 @@ const initialState = {
   progress: 0,
   speed: 1,
   volume: 1,
+  shuffle: false,
+  repeat: 'off',
   error: '',
 }
 

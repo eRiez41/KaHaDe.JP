@@ -1,8 +1,12 @@
+import { SvelteSet } from 'svelte/reactivity'
+
 import { editKosakata, kosakataStore } from './stores/data.svelte.js'
 import { fillFromKanji } from './reading-fill.js'
 import * as api from './api.js'
 
-const generating = $state(new Set())
+// A plain $state(Set) does not track .add()/.delete(), so isGenerating and the
+// per-row spinners would never update. SvelteSet makes the collection reactive.
+const generating = new SvelteSet()
 const state = $state({
   count: 0,
   total: 0,
@@ -101,7 +105,18 @@ export async function generateAudio(ids) {
       try {
         const result = await generateOne(id)
         items.push(...result.items)
-        failed.push(...result.failed)
+        // Enrich each failure with the word that was actually processed so the
+        // modal can name the kotoba even when it is not in the current store.
+        for (const failure of result.failed) {
+          const failedItem = result.items.find((entry) => entry.id === failure.id)
+          failed.push({
+            ...failure,
+            kanji: failedItem?.kanji || '',
+            hira: failedItem?.hira || '',
+            romaji: failedItem?.romaji || '',
+            arti: failedItem?.arti || '',
+          })
+        }
       } catch (error) {
         failed.push({
           id,
@@ -122,7 +137,7 @@ export async function generateAudio(ids) {
     for (const id of unique) {
       generating.delete(id)
     }
-    state.count = 0
-    state.total = 0
+    // Keep the final count/total so the modal can show "69/69" after the run.
+    // They are reset at the start of the next generateAudio() call.
   }
 }

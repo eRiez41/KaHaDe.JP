@@ -1,6 +1,8 @@
+import { SvelteSet } from 'svelte/reactivity'
+
 import * as api from './api.js'
 
-const generating = $state(new Set())
+const generating = new SvelteSet()
 const state = $state({
   count: 0,
   total: 0,
@@ -85,7 +87,6 @@ export async function generateKanjiAudio(ids) {
     for (const id of unique) {
       generating.delete(id)
     }
-    state.count = 0
-    state.total = 0
+    // Keep the final count/total so the toolbar can still show the last run.
   }
 }
