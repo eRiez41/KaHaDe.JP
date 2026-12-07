@@ -3,7 +3,36 @@
 </script>
 
 <div class="space-y-3">
-  <div class="table-shell overflow-x-auto">
+  <ul class="grid gap-2 sm:grid-cols-2 lg:hidden" aria-label="Daftar karakter kanji">
+    {#each entries as entry (entry.kanji)}
+      <li class="card flex min-w-0 items-start gap-3 border border-outline-variant/60 p-4">
+        <span
+          class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-primary-container font-jp text-title-lg text-primary-on-container"
+        >
+          {entry.kanji}
+        </span>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {#each entry.examples as example (example.id)}
+            <button
+              type="button"
+              class="chip w-full min-w-0 justify-start bg-surface-high text-on-surface-variant transition-colors hover:bg-primary-container hover:text-primary-on-container"
+              onclick={() => onSelect?.({ ...example, char: entry.kanji })}
+              aria-label="Lihat penjelasan {example.label}"
+            >
+              <span class="truncate font-jp font-medium text-on-surface">{example.label}</span>
+              <span class="opacity-40">·</span>
+              <span class="truncate">{example.arti}</span>
+              {#if example.babNama && showBab}
+                <span class="shrink-0 text-label-md opacity-70">({example.babNama})</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      </li>
+    {/each}
+  </ul>
+
+  <div class="table-shell hidden lg:block">
     <table class="w-full min-w-[520px] border-collapse text-left">
       <thead class="bg-surface-high text-label-md uppercase tracking-wide text-on-surface-variant">
         <tr>
