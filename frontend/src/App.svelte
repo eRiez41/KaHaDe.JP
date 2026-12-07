@@ -17,6 +17,7 @@
   import UbahKata from './routes/UbahKata.svelte'
   import { auth, initAuth, login, logout } from './lib/auth.svelte.js'
   import { settings } from './lib/settings.js'
+  import { logVisit } from './lib/visit-log.js'
 
   const routes = {
     dashboard: Dashboard,
@@ -119,6 +120,11 @@
         clearTimeout(appTapTimer)
       }
     }
+  })
+
+  $effect(() => {
+    const page = route.name === 'bab-detail' ? `#/bab/${route.id}` : `#/${route.name}`
+    logVisit(page)
   })
 
   function toggleTheme() {

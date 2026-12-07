@@ -14,6 +14,7 @@ func RegisterRoutes(
 	lesson *LessonHandler,
 ) {
 	api.Get("/health", Health)
+	api.Post("/visit", RecordVisit)
 
 	api.Get("/lookup", dictionary.Lookup)
 
