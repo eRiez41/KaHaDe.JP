@@ -106,7 +106,9 @@
             </td>
           {/if}
 
-          <td class="w-12 px-2 py-2.5 text-center text-label-md tabular-nums text-on-surface-variant align-middle">
+          <td
+            class="w-12 px-2 py-2.5 text-center font-mono text-label-md tabular-nums text-on-surface-variant align-middle"
+          >
             {index + 1}
           </td>
 
@@ -140,6 +142,7 @@
             <EditableCell
               value={item.romaji}
               label="romaji"
+              mono
               readOnly={readOnly}
               onCommit={(value) => saveField(item, 'romaji', value)}
             />

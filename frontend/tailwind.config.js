@@ -45,8 +45,12 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Roboto Flex"', 'Roboto', 'system-ui', 'sans-serif'],
-        jp: ['"Noto Sans JP"', 'system-ui', 'sans-serif'],
+        sans: ['Cantarell', '"Noto Sans JP"', 'system-ui', 'sans-serif'],
+        display: ['Georgia', '"Times New Roman"', '"Noto Sans JP"', 'serif'],
+        serif: ['Georgia', '"Times New Roman"', '"Noto Sans JP"', 'serif'],
+        jp: ['"Noto Sans JP"', 'Cantarell', 'system-ui', 'sans-serif'],
+        'jp-sans': ['"Noto Sans JP"', 'system-ui', 'sans-serif'],
+        mono: ['"Roboto Mono"', 'ui-monospace', 'monospace'],
       },
       fontSize: {
         'display-lg': ['2.5rem', { lineHeight: '3rem', fontWeight: '700' }],

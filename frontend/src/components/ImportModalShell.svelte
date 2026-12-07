@@ -79,7 +79,7 @@
 
     <div
       bind:this={panel}
-      class="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-outline-variant/70 bg-surface-high shadow-level-5 sm:rounded-xl"
+      class="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-lg border border-outline-variant/70 bg-surface-high shadow-level-3 sm:rounded-lg"
     >
       <header class="flex items-start justify-between gap-3 border-b border-outline-variant/60 p-4 sm:p-5">
         <div class="space-y-1">

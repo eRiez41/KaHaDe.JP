@@ -53,7 +53,11 @@ export function applyTheme(theme, colorTheme = 'orange') {
   }, 420)
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) {
-    meta.content = dark ? '#1A1209' : '#FFF8F5'
+    if (colorTheme === 'sage') {
+      meta.content = dark ? '#161B1D' : '#F6F8F6'
+    } else {
+      meta.content = dark ? '#1A1209' : '#FFF8F5'
+    }
   }
 }
 

@@ -57,6 +57,7 @@
     { id: 'emerald', label: 'Emerald', color: '#22C55E' },
     { id: 'green', label: 'Hijau', color: '#22C55E' },
     { id: 'lime', label: 'Lime', color: '#84CC16' },
+    { id: 'sage', label: 'Sage', color: '#83B987' },
   ]
 
   let config = $state({ ...defaultSettings })

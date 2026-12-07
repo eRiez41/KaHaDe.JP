@@ -1,7 +1,15 @@
 <script>
   import { tick } from 'svelte'
 
-  let { value = '', label = '', jp = false, strong = false, onCommit, readOnly = false } = $props()
+  let {
+    value = '',
+    label = '',
+    jp = false,
+    mono = false,
+    strong = false,
+    onCommit,
+    readOnly = false,
+  } = $props()
 
   let editing = $state(false)
   let draft = $state('')
@@ -73,6 +81,7 @@
       aria-label={`Edit ${label}`}
       class="field min-h-9 px-2.5 py-1 text-body-md"
       class:font-jp={jp}
+      class:font-mono={mono}
       class:font-semibold={strong}
       onkeydown={handleKeydown}
       onblur={commit}
@@ -87,7 +96,12 @@
   {#if readOnly}
     <div class="-mx-1 flex w-full items-center gap-1.5 rounded-sm px-1 py-1.5 text-left text-body-md">
       {#if value}
-        <span class:font-jp={jp} class:font-semibold={strong} class="min-w-0 break-words">
+        <span
+          class:font-jp={jp}
+          class:font-mono={mono}
+          class:font-semibold={strong}
+          class="min-w-0 break-words"
+        >
           {value}
         </span>
       {:else}
@@ -103,7 +117,12 @@
       onclick={startEditing}
     >
       {#if value}
-        <span class:font-jp={jp} class:font-semibold={strong} class="min-w-0 break-words">
+        <span
+          class:font-jp={jp}
+          class:font-mono={mono}
+          class:font-semibold={strong}
+          class="min-w-0 break-words"
+        >
           {value}
         </span>
       {:else}

@@ -2,8 +2,8 @@
    supaya konsisten dengan halaman Dashboard, Bab, dan Kanji. */
 
 .uk-page {
-  --uk-radius: 16px;
-  --uk-radius-sm: 12px;
+  --uk-radius: 8px;
+  --uk-radius-sm: 6px;
   color: rgb(var(--on-surface));
 }
 
@@ -14,39 +14,49 @@
 }
 
 .uk-hero {
-  margin-bottom: 24px;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.uk-ornament {
+  display: block;
+  color: rgb(var(--primary));
+  font-size: 22px;
+  line-height: 1;
 }
 
 .uk-eyebrow {
   margin: 0 0 6px;
   color: rgb(var(--primary));
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
 .uk-title {
-  margin: 0;
-  font-size: 1.75rem;
-  line-height: 2.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  margin: 12px 0 0;
+  font-family: Georgia, 'Times New Roman', 'Noto Sans JP', serif;
+  font-size: clamp(1.9rem, 4vw, 2.5rem);
+  line-height: 1.18;
+  font-weight: 400;
+  letter-spacing: -0.012em;
 }
 
 .uk-subtitle {
-  margin: 8px 0 0;
-  max-width: 66ch;
+  margin: 10px auto 0;
+  max-width: 62ch;
   color: rgb(var(--on-surface-variant));
-  font-size: 0.9375rem;
-  line-height: 1.55;
+  font-size: 0.8125rem;
+  line-height: 1.6;
 }
 
 .uk-card {
   background: rgb(var(--surface-container));
-  border: 1px solid rgb(var(--outline-variant) / 0.7);
+  border: 1px solid rgb(var(--outline-variant) / 0.9);
   border-radius: var(--uk-radius);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 16px 38px rgb(0 0 0 / 0.12);
 }
 
 .uk-input-card {
@@ -63,10 +73,13 @@
 
 .uk-label {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
   color: rgb(var(--on-surface-variant));
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .uk-input {
@@ -77,7 +90,7 @@
   border-radius: 8px;
   background: rgb(var(--surface));
   color: rgb(var(--on-surface));
-  font-family: 'Noto Sans JP', 'Roboto Flex', system-ui, sans-serif;
+  font-family: 'Cantarell', 'Noto Sans JP', system-ui, sans-serif;
   font-size: 1.125rem;
   font-weight: 500;
   outline: none;
@@ -103,14 +116,17 @@
 
 .uk-button-primary {
   min-height: 44px;
-  padding: 10px 22px;
-  border: 0;
-  border-radius: 999px;
+  padding: 10px 20px;
+  border: 1px solid rgb(var(--primary));
+  border-radius: 8px;
   background: rgb(var(--primary));
   color: rgb(var(--on-primary));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  font-size: 0.875rem;
-  font-weight: 600;
+  box-shadow: 0 10px 26px rgb(var(--primary) / 0.16);
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
   white-space: nowrap;
   cursor: pointer;
   transition: box-shadow 150ms, filter 150ms, transform 150ms;
@@ -149,19 +165,20 @@
 
 .uk-example-label {
   color: rgb(var(--on-surface-variant));
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .uk-example {
-  padding: 4px 12px;
-  border: 1px solid rgb(var(--outline-variant) / 0.7);
-  border-radius: 999px;
-  background: rgb(var(--surface-high));
+  padding: 4px 10px;
+  border: 1px solid rgb(var(--outline-variant) / 0.8);
+  border-radius: 4px;
+  background: transparent;
   color: rgb(var(--on-surface));
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: 'Cantarell', 'Noto Sans JP', system-ui, sans-serif;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -253,7 +270,7 @@
 
 .uk-tab-word {
   display: block;
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: 'Cantarell', 'Noto Sans JP', system-ui, sans-serif;
   font-size: 1.125rem;
   font-weight: 700;
   line-height: 1.25;
@@ -261,10 +278,13 @@
 
 .uk-tab-meta {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   color: rgb(var(--on-surface-variant));
-  font-size: 0.6875rem;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
   line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .uk-tab--active .uk-tab-meta {
@@ -287,18 +307,19 @@
 
 .uk-summary-word {
   margin: 0;
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: 'Noto Sans JP', 'Cantarell', system-ui, sans-serif;
   font-size: 1.75rem;
   line-height: 1.3;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .uk-summary-romaji {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   color: rgb(var(--on-surface-variant));
-  font-family: ui-monospace, 'JetBrains Mono', monospace;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
 .uk-summary-meaning {
@@ -347,18 +368,19 @@
 .uk-table th {
   padding: 10px 12px;
   border-bottom: 1px solid rgb(var(--outline-variant) / 0.6);
-  background: rgb(var(--surface-high) / 0.55);
+  background: rgb(var(--surface-high) / 0.4);
   color: rgb(var(--on-surface-variant));
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .uk-table td {
-  padding: 10px 12px;
+  padding: 11px 12px;
   border-bottom: 1px solid rgb(var(--outline-variant) / 0.45);
   vertical-align: top;
 }
@@ -384,36 +406,40 @@
 }
 
 .uk-jp {
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: 'Noto Sans JP', 'Cantarell', system-ui, sans-serif;
   font-size: 1.125rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   white-space: nowrap;
 }
 
 .uk-romaji {
   color: rgb(var(--on-surface-variant));
-  font-family: ui-monospace, 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   line-height: 1.5;
   white-space: nowrap;
 }
 
 .uk-table .uk-name {
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
   line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .uk-table .uk-meaning {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
 .uk-table .uk-note {
   color: rgb(var(--on-surface-variant));
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   line-height: 1.4;
 }
 
@@ -441,17 +467,20 @@
 
 .uk-table--matrix thead th {
   vertical-align: bottom;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   white-space: normal;
 }
 
 .uk-table--matrix th .uk-col-sub {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   color: rgb(var(--on-surface-variant));
-  font-size: 12px;
+  font-family: 'Noto Sans JP', 'Cantarell', system-ui, sans-serif;
+  font-size: 11px;
   font-weight: 400;
   letter-spacing: 0;
   line-height: 1.3;
@@ -480,8 +509,9 @@
   border-bottom: 1px solid rgb(var(--outline-variant) / 0.45);
   background: transparent;
   color: rgb(var(--on-surface));
-  font-size: 0.875rem;
-  font-weight: 700;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
   letter-spacing: 0;
   text-align: center;
   text-transform: none;
@@ -501,37 +531,39 @@
   align-items: center;
   justify-content: center;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgb(var(--primary-container));
-  color: rgb(var(--on-primary-container));
-  font-family: ui-monospace, 'JetBrains Mono', monospace;
-  font-size: 0.8125rem;
-  font-weight: 700;
+  border: 1px solid rgb(var(--outline-variant) / 0.9);
+  border-radius: 3px;
+  background: transparent;
+  color: rgb(var(--on-surface-variant));
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
   line-height: 1.2;
 }
 
 .uk-matrix-jp {
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: 'Noto Sans JP', 'Cantarell', system-ui, sans-serif;
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
 .uk-matrix-romaji {
-  margin-top: 2px;
+  margin-top: 3px;
   color: rgb(var(--on-surface-variant));
-  font-family: ui-monospace, 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   line-height: 1.5;
   overflow-wrap: anywhere;
   white-space: normal;
 }
 
 .uk-matrix-meaning {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -539,12 +571,14 @@
 .uk-badge,
 .uk-tag {
   display: inline-block;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   line-height: 1.5;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -629,18 +663,24 @@
 
 .uk-group-title {
   flex: 1 1 auto;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .uk-group-count {
   flex: 0 0 auto;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: rgb(var(--surface-container));
+  padding: 1px 7px;
+  border: 1px solid rgb(var(--outline-variant) / 0.8);
+  border-radius: 3px;
+  background: transparent;
   color: rgb(var(--on-surface-variant));
-  font-size: 0.6875rem;
-  font-weight: 500;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
 }
 
 .uk-group-body {
@@ -671,32 +711,39 @@
 }
 
 .uk-form-name {
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.07em;
   line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .uk-form-ref {
   display: block;
-  margin-top: 2px;
+  margin-top: 3px;
   color: rgb(var(--on-surface-variant));
-  font-size: 0.625rem;
-  font-weight: 500;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: none;
 }
 
 .uk-form-jp {
-  font-family: 'Noto Sans JP', system-ui, sans-serif;
+  font-family: 'Noto Sans JP', 'Cantarell', system-ui, sans-serif;
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .uk-form-romaji {
   color: rgb(var(--on-surface-variant));
-  font-family: ui-monospace, 'JetBrains Mono', monospace;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
   font-size: 0.6875rem;
-  font-weight: 500;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }

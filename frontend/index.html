@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Roboto+Flex:opsz,wght@8..144,400;8..144,500;8..144,600;8..144,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cantarell:wght@400;700&family=Noto+Sans+JP:wght@400;500;600;700&family=Noto+Serif+JP:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -47,7 +47,7 @@
         border-radius: 999px;
         background: #8f4c00;
         color: #fff;
-        font-family: 'Roboto Flex', system-ui, sans-serif;
+        font-family: 'Cantarell', 'Noto Sans JP', system-ui, sans-serif;
         font-size: 0.875rem;
         font-weight: 600;
         text-decoration: none;
@@ -62,7 +62,7 @@
         justify-content: center;
         background: #fff8f5;
         color: #8f4c00;
-        font-family: 'Roboto Flex', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        font-family: 'Cantarell', 'Noto Sans JP', system-ui, -apple-system, 'Segoe UI', sans-serif;
         transition:
           opacity 260ms ease,
           visibility 260ms ease;
@@ -71,6 +71,16 @@
       html.dark #boot-splash {
         background: #1a1209;
         color: #ffb77c;
+      }
+
+      html[data-color='sage'] #boot-splash {
+        background: #f6f8f6;
+        color: #4d7a54;
+      }
+
+      html.dark[data-color='sage'] #boot-splash {
+        background: #161b1d;
+        color: #83b987;
       }
 
       #boot-splash.boot-done {
@@ -88,17 +98,19 @@
       }
 
       .boot-jp {
-        font-family: 'Noto Sans JP', system-ui, sans-serif;
+        font-family: 'Cantarell', 'Noto Sans JP', system-ui, sans-serif;
         font-size: 0.75rem;
+        font-weight: 500;
         letter-spacing: 0.45em;
         text-indent: 0.45em;
-        opacity: 0.5;
+        opacity: 0.55;
       }
 
       .boot-logo {
-        font-size: 1.9rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+        font-family: Georgia, 'Times New Roman', 'Noto Sans JP', serif;
+        font-size: 2.15rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
       }
 
       .boot-logo span {
@@ -159,14 +171,20 @@
       try {
         const saved = JSON.parse(localStorage.getItem('tts-jpn-settings') || '{}')
         const theme = saved.theme || 'system'
+        const colorTheme = saved.colorTheme || 'orange'
         const dark =
           theme === 'dark' ||
           (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.classList.toggle('dark', dark)
+        document.documentElement.setAttribute('data-color', colorTheme)
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
         const meta = document.querySelector('meta[name="theme-color"]')
         if (meta) {
-          meta.content = dark ? '#1A1209' : '#FFF8F5'
+          if (colorTheme === 'sage') {
+            meta.content = dark ? '#161B1D' : '#F6F8F6'
+          } else {
+            meta.content = dark ? '#1A1209' : '#FFF8F5'
+          }
         }
       } catch {
         // ignore storage failures

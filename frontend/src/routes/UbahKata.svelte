@@ -135,9 +135,10 @@
 </script>
 
 <section class="uk-page">
-  <header class="mb-6 space-y-2">
-    <h1 class="text-headline-lg font-bold tracking-tight">Perubahan Kata</h1>
-    <p class="max-w-2xl text-body-md text-on-surface-variant">
+  <header class="uk-hero">
+    <span class="uk-ornament" aria-hidden="true">✧</span>
+    <h1 class="uk-title">Perubahan Kata</h1>
+    <p class="uk-subtitle">
       Masukkan satu kata Jepang dalam bentuk apa pun. Sistem mendeteksi kelas kata dan golongan
       verba, lalu menampilkan bentuk sopan, biasa, serta pola Minna no Nihongo Bab 1–20.
     </p>

@@ -41,7 +41,7 @@
     onclick={handleClose}
   ></button>
   <div
-    class="relative w-full max-w-sm rounded-t-2xl border border-outline-variant/70 bg-surface-high p-5 shadow-level-5 sm:rounded-xl"
+    class="relative w-full max-w-sm rounded-t-lg border border-outline-variant/70 bg-surface-high p-5 shadow-level-3 sm:rounded-lg"
   >
     <div class="mb-4 flex items-start justify-between gap-3">
       <div class="space-y-1">
