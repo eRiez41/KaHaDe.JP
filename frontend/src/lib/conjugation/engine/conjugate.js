@@ -289,6 +289,16 @@ export function buildVerbForms(kamus, golonganOrOptions, suruNounArg) {
     forms = godanForms(kamus)
   }
 
+  // Derived forms are shared by every verb class so reverse lookup can test a
+  // candidate against the exact surface the user typed.
+  forms.nasai = `${forms.masuStem}なさい`
+  forms.nagara = `${forms.masuStem}ながら`
+  forms.sugiru = `${forms.masuStem}すぎる`
+  forms.tari = `${forms.ta}り`
+  forms.chatta = forms.te.endsWith('で')
+    ? `${forms.te.slice(0, -1)}じゃった`
+    : `${forms.te.slice(0, -1)}ちゃった`
+
   const special = SPECIAL_KEIGO_KANA[kamus]
   if (special) {
     forms.sonkeigo = special[0]

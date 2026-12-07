@@ -1,5 +1,6 @@
 import { analyzeMasuVerb } from '../masuBase.js'
 import { detectForm } from './detectForm.js'
+import { adjectiveCandidates } from './reverseAdjective.js'
 
 const A_TO_U = {
   わ: 'う',
@@ -110,7 +111,7 @@ const COMMON_TA = {
 }
 
 const KANJI_OR_KATAKANA = /[\u3400-\u4dbf\u4e00-\u9fff\u30a0-\u30ff]/
-const U_DAN_NOUN_END = /[うくぐすつぬぶむる]$/
+const U_DAN_NOUN_END = /[うくぐすつぬぶむるんじ]$/
 
 // A する compound needs a noun before する. This keeps はなして from becoming
 // the bogus candidate はなする while still allowing べんきょうする, コピーする,
@@ -136,7 +137,7 @@ function addCandidate(list, candidate) {
   list.push(candidate)
 }
 
-function reverseDictionary(value) {
+export function reverseDictionary(value) {
   const ambiguous = AMBIGUOUS_KANA[value]
   if (ambiguous) {
     return ambiguous.map((item) => ({
@@ -158,11 +159,19 @@ function reconstructMasu(value) {
   return null
 }
 
+function masuForm(value) {
+  if (value.endsWith('ませんでした')) return 'masendeshita'
+  if (value.endsWith('ません')) return 'masen'
+  if (value.endsWith('ました')) return 'mashita'
+  return 'masu'
+}
+
 function reverseMasu(value) {
   const masu = reconstructMasu(value)
   if (!masu) throw new Error('Bentuk ます tidak dikenali')
   const base = analyzeMasuVerb(masu)
-  return [
+  const form = masuForm(value)
+  const list = [
     {
       kamus: base.kamus,
       golongan: base.golongan,
@@ -170,8 +179,27 @@ function reverseMasu(value) {
       isException: base.isException,
       note: base.alasan,
       source: 'masu',
+      form,
     },
   ]
+
+  // A hira suru noun such as しつもんします looks like a godan verb to
+  // analyzeMasuVerb. Offer しつもんする as an extra candidate; the dictionary
+  // rejects it for godan verbs like はなします.
+  if (!base.kamus.endsWith('する') && base.stem.endsWith('し')) {
+    const noun = base.stem.slice(0, -1)
+    if (noun.length >= 2) {
+      list.push({
+        kamus: `${noun}する`,
+        golongan: 'irregular',
+        suruNoun: noun,
+        source: 'masu-suru',
+        form,
+      })
+    }
+  }
+
+  return list
 }
 
 function addCommon(list, map, value, golongan = 'godan') {
@@ -297,7 +325,358 @@ function reverseNai(value) {
     addCandidate(list, { kamus: stem.slice(0, -1) + kamusEnd, golongan: 'godan' })
   }
 
-  return list
+  const form = value.endsWith('なかった') ? 'nakatta' : 'nai'
+  return list.map((candidate) => ({ ...candidate, form }))
+}
+
+// 〜ている / 〜ていた are polite or plain progressive/resultative forms. Strip
+// the auxiliary first, then reuse the te-form rules to find the base verb.
+const PROGRESSIVE_SUFFIXES = [
+  { suffix: 'ていました', form: 'teitaMasu' },
+  { suffix: 'でいました', form: 'teitaMasu' },
+  { suffix: 'ています', form: 'teiruMasu' },
+  { suffix: 'でいます', form: 'teiruMasu' },
+  { suffix: 'ていた', form: 'teita' },
+  { suffix: 'でいた', form: 'teita' },
+  { suffix: 'ている', form: 'teiru' },
+  { suffix: 'でいる', form: 'teiru' },
+]
+
+function reverseProgressive(value) {
+  for (const { suffix, form } of PROGRESSIVE_SUFFIXES) {
+    if (!value.endsWith(suffix)) continue
+    const teForm = value.slice(0, -suffix.length) + suffix[0]
+    const kandidat = reverseTeTa(teForm, false).map((candidate) => ({ ...candidate, form }))
+    if (kandidat.length) return { form, kandidat }
+  }
+  return null
+}
+
+const E_TO_U = {
+  え: 'う',
+  け: 'く',
+  げ: 'ぐ',
+  せ: 'す',
+  て: 'つ',
+  ね: 'ぬ',
+  べ: 'ぶ',
+  め: 'む',
+  れ: 'る',
+}
+
+const O_TO_U = {
+  お: 'う',
+  こ: 'く',
+  ご: 'ぐ',
+  そ: 'す',
+  と: 'つ',
+  の: 'ぬ',
+  ぼ: 'ぶ',
+  も: 'む',
+  ろ: 'る',
+}
+
+// 〜える and 〜せる are also plain dictionary / causative endings, so they are
+// deliberately excluded from the godan potential guess (かえる must stay 帰る,
+// たべさせる must stay causative).
+const POTENTIAL_E_TO_U = {
+  け: 'く',
+  げ: 'ぐ',
+  て: 'つ',
+  ね: 'ぬ',
+  べ: 'ぶ',
+  め: 'む',
+  れ: 'る',
+}
+
+// Derived stems are masu stems: たべたい → たべます, いきなさい → いきます,
+// べんきょうしよう → べんきょうします. Reuse the tested masu path instead of
+// writing a second set of godan/ichidan/suru rules.
+function candidatesFromStem(stem) {
+  if (!stem) return []
+  try {
+    return reverseMasu(`${stem}ます`).map(({ kamus, golongan, suruNoun }) => ({
+      kamus,
+      golongan,
+      suruNoun,
+    }))
+  } catch {
+    return []
+  }
+}
+
+function suruCandidates(noun) {
+  if (!noun) {
+    return [{ kamus: 'する', golongan: 'irregular' }]
+  }
+  if (!looksLikeSuruNoun(noun)) return []
+  return [{ kamus: `${noun}する`, golongan: 'irregular', suruNoun: noun }]
+}
+
+function addDanCandidate(list, stem, map) {
+  if (!stem) return
+  const u = map[stem.slice(-1)]
+  if (u) {
+    addCandidate(list, { kamus: `${stem.slice(0, -1)}${u}`, golongan: 'godan' })
+  }
+}
+
+// Every rule returns its own form. The dictionary in validate.js decides
+// which candidate is real, so ambiguous surfaces can have several candidates.
+const DERIVED_RULES = [
+  {
+    form: 'chatta',
+    candidates(value) {
+      if (value.endsWith('ちゃった')) return reverseTeTa(`${value.slice(0, -4)}て`, false)
+      if (value.endsWith('じゃった')) return reverseTeTa(`${value.slice(0, -4)}で`, false)
+      return []
+    },
+  },
+  {
+    form: 'sou',
+    candidates(value) {
+      if (!value.endsWith('そう')) return []
+      const stem = value.slice(0, -2)
+      if (!stem) return []
+      const list = []
+      addCandidate(list, { kamus: `${stem}い`, class: 'adjective' })
+      addCandidate(list, { kamus: stem, class: 'adjective' })
+      if (stem.endsWith('さ')) {
+        addCandidate(list, { kamus: `${stem.slice(0, -1)}い`, class: 'adjective' })
+      }
+      return list
+    },
+  },
+  {
+    form: 'sugiru',
+    candidates(value) {
+      if (!value.endsWith('すぎる')) return []
+      const stem = value.slice(0, -3)
+      if (!stem) return []
+      const list = []
+      addCandidate(list, { kamus: `${stem}い`, class: 'adjective' })
+      addCandidate(list, { kamus: stem, class: 'adjective' })
+      if (stem.endsWith('さ')) {
+        addCandidate(list, { kamus: `${stem.slice(0, -1)}い`, class: 'adjective' })
+      }
+      for (const candidate of candidatesFromStem(stem)) addCandidate(list, candidate)
+      return list
+    },
+  },
+  {
+    form: 'tai',
+    candidates(value) {
+      if (!value.endsWith('たい')) return []
+      return candidatesFromStem(value.slice(0, -2))
+    },
+  },
+  {
+    form: 'tara',
+    candidates(value) {
+      if (!value.endsWith('たら')) return []
+      return reverseTeTa(`${value.slice(0, -2)}た`, true)
+    },
+  },
+  {
+    form: 'tari',
+    candidates(value) {
+      if (!value.endsWith('たり')) return []
+      return reverseTeTa(`${value.slice(0, -2)}た`, true)
+    },
+  },
+  {
+    form: 'ba',
+    candidates(value) {
+      const list = []
+      if (value.endsWith('すれば')) {
+        for (const candidate of suruCandidates(value.slice(0, -3))) addCandidate(list, candidate)
+        return list
+      }
+      if (value.endsWith('れば')) {
+        // たべれば → たべる, くれば → くる: the れ belongs to the ending.
+        const stem = value.slice(0, -2)
+        const base = stem.endsWith('れ') ? stem.slice(0, -1) : stem
+        if (base) addCandidate(list, { kamus: `${base}る` })
+        addDanCandidate(list, stem, E_TO_U)
+        return list
+      }
+      if (value.endsWith('ば')) {
+        addDanCandidate(list, value.slice(0, -1), E_TO_U)
+      }
+      return list
+    },
+  },
+  {
+    form: 'nasai',
+    candidates(value) {
+      if (!value.endsWith('なさい')) return []
+      return candidatesFromStem(value.slice(0, -3))
+    },
+  },
+  {
+    form: 'naide',
+    candidates(value) {
+      if (!value.endsWith('ないで')) return []
+      return candidatesFromStem(value.slice(0, -3))
+    },
+  },
+  {
+    form: 'nakute',
+    candidates(value) {
+      if (!value.endsWith('なくて')) return []
+      return candidatesFromStem(value.slice(0, -3))
+    },
+  },
+  {
+    form: 'nagara',
+    candidates(value) {
+      if (!value.endsWith('ながら')) return []
+      return candidatesFromStem(value.slice(0, -3))
+    },
+  },
+  {
+    form: 'causativePassive',
+    candidates(value) {
+      const list = []
+      if (value.endsWith('させられる')) {
+        const stem = value.slice(0, -5)
+        if (stem === 'こ') {
+          addCandidate(list, { kamus: 'くる', golongan: 'irregular' })
+        } else if (stem && looksLikeSuruNoun(stem)) {
+          for (const candidate of suruCandidates(stem)) addCandidate(list, candidate)
+        } else if (stem) {
+          addCandidate(list, { kamus: `${stem}る` })
+        }
+        return list
+      }
+      if (value.endsWith('せられる')) {
+        addDanCandidate(list, value.slice(0, -4), A_TO_U)
+      }
+      return list
+    },
+  },
+  {
+    form: 'causative',
+    candidates(value) {
+      const list = []
+      if (value.endsWith('させる')) {
+        const stem = value.slice(0, -3)
+        if (stem === 'こ') {
+          addCandidate(list, { kamus: 'くる', golongan: 'irregular' })
+        } else if (!stem) {
+          addCandidate(list, { kamus: 'する', golongan: 'irregular' })
+        } else if (looksLikeSuruNoun(stem)) {
+          for (const candidate of suruCandidates(stem)) addCandidate(list, candidate)
+        } else {
+          addCandidate(list, { kamus: `${stem}る` })
+        }
+        return list
+      }
+      if (value.endsWith('せる')) {
+        addDanCandidate(list, value.slice(0, -2), A_TO_U)
+      }
+      return list
+    },
+  },
+  {
+    form: 'potential',
+    candidates(value) {
+      const list = []
+      if (value === 'こられる') {
+        addCandidate(list, { kamus: 'くる', golongan: 'irregular' })
+        return list
+      }
+      if (value.endsWith('られる')) {
+        const stem = value.slice(0, -3)
+        if (stem) addCandidate(list, { kamus: `${stem}る` })
+        if (stem.endsWith('し')) {
+          for (const candidate of suruCandidates(stem.slice(0, -1))) addCandidate(list, candidate)
+        }
+        return list
+      }
+      if (value === 'できる' || value.endsWith('できる')) {
+        const noun = value === 'できる' ? '' : value.slice(0, -3)
+        for (const candidate of suruCandidates(noun)) addCandidate(list, candidate)
+        return list
+      }
+      if (value === 'される' || value.endsWith('される')) {
+        const noun = value === 'される' ? '' : value.slice(0, -3)
+        for (const candidate of suruCandidates(noun)) addCandidate(list, candidate)
+        if (list.length) return list
+      }
+      if (value.endsWith('れる')) {
+        addDanCandidate(list, value.slice(0, -2), A_TO_U)
+        if (list.length) return list
+      }
+      if (value.endsWith('る')) {
+        addDanCandidate(list, value.slice(0, -1), POTENTIAL_E_TO_U)
+      }
+      return list
+    },
+  },
+  {
+    form: 'volitional',
+    candidates(value) {
+      const list = []
+      if (value.endsWith('よう')) {
+        const stem = value.slice(0, -2)
+        if (stem === 'し') {
+          addCandidate(list, { kamus: 'する', golongan: 'irregular' })
+        } else if (stem === 'こ') {
+          addCandidate(list, { kamus: 'くる', golongan: 'irregular' })
+        } else if (stem.endsWith('し') && looksLikeSuruNoun(stem.slice(0, -1))) {
+          for (const candidate of suruCandidates(stem.slice(0, -1))) addCandidate(list, candidate)
+        } else if (stem && I_OR_E_DAN.has(stem.slice(-1))) {
+          addCandidate(list, { kamus: `${stem}る` })
+        }
+        return list
+      }
+      if (value.endsWith('う')) {
+        addDanCandidate(list, value.slice(0, -1), O_TO_U)
+      }
+      return list
+    },
+  },
+  {
+    form: 'imperative',
+    candidates(value) {
+      const list = []
+      if (value.endsWith('しろ')) {
+        for (const candidate of suruCandidates(value.slice(0, -2))) addCandidate(list, candidate)
+        return list
+      }
+      if (value === 'こい') {
+        addCandidate(list, { kamus: 'くる', golongan: 'irregular' })
+        return list
+      }
+      if (value.endsWith('ろ')) {
+        const stem = value.slice(0, -1)
+        if (stem && I_OR_E_DAN.has(stem.slice(-1))) {
+          addCandidate(list, { kamus: `${stem}る` })
+        }
+      }
+      return list
+    },
+  },
+]
+
+function reverseDerived(value) {
+  for (let i = 0; i < DERIVED_RULES.length; i += 1) {
+    const rule = DERIVED_RULES[i]
+    const found = rule.candidates(value)
+    if (!found.length) continue
+
+    const kandidat = []
+    for (const candidate of found) addCandidate(kandidat, candidate)
+    // 〜すぎる can be an adjective or a verb with the same surface. Keep the
+    // other candidates that share the form before handing them to Jisho.
+    for (let j = i + 1; j < DERIVED_RULES.length; j += 1) {
+      if (DERIVED_RULES[j].form !== rule.form) continue
+      for (const candidate of DERIVED_RULES[j].candidates(value)) addCandidate(kandidat, candidate)
+    }
+    return { form: rule.form, kandidat }
+  }
+  return null
 }
 
 export function reverseToKamus(input) {
@@ -306,20 +685,37 @@ export function reverseToKamus(input) {
     throw new Error('Input kosong')
   }
 
-  const detected = detectForm(value)
-  let kandidat = []
-
-  if (detected.form === 'masu') {
-    kandidat = reverseMasu(value)
-  } else if (detected.form === 'te') {
-    kandidat = reverseTeTa(value, false)
-  } else if (detected.form === 'ta') {
-    kandidat = reverseTeTa(value, true)
-  } else if (detected.form === 'nai') {
-    kandidat = reverseNai(value)
-  } else {
-    kandidat = reverseDictionary(value)
+  // Derived forms must win over the bare-dictionary path. Otherwise a surface
+  // like いける or いきたい is accepted as an unrelated Jisho noun instead of
+  // being reversed to いく.
+  const derived = reverseDerived(value)
+  if (derived) {
+    return {
+      form: derived.form,
+      kamus: derived.kandidat[0].kamus,
+      kandidat: [...derived.kandidat, ...adjectiveCandidates(value)],
+    }
   }
+
+  const progressive = reverseProgressive(value)
+  const detected = progressive ?? { form: detectForm(value).form }
+  let kandidat = progressive?.kandidat ?? []
+
+  if (!progressive) {
+    if (detected.form === 'masu') {
+      kandidat = reverseMasu(value)
+    } else if (detected.form === 'te') {
+      kandidat = reverseTeTa(value, false)
+    } else if (detected.form === 'ta') {
+      kandidat = reverseTeTa(value, true)
+    } else if (detected.form === 'nai') {
+      kandidat = reverseNai(value)
+    } else {
+      kandidat = reverseDictionary(value)
+    }
+  }
+
+  kandidat = [...kandidat, ...adjectiveCandidates(value)]
 
   if (!kandidat.length) {
     throw new Error('Bentuk input tidak dikenali')

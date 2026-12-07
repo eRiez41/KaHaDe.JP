@@ -1,7 +1,19 @@
 <script>
   let { value = $bindable(''), loading = false, onAnalyze, onExample } = $props()
 
-  const examples = ['たべる', 'たべます', 'のんで', 'かえる', 'がくせい', 'たかい', 'げんき', 'いい']
+  const examples = [
+    'たべる',
+    'たべます',
+    '分かりました',
+    '持っています',
+    'のんで',
+    'かえる',
+    'がくせい',
+    'たかい',
+    '高くない',
+    'げんき',
+    '便利な',
+  ]
 
   function handleKeydown(event) {
     if (event.key !== 'Enter') return
@@ -28,7 +40,8 @@
         onkeydown={handleKeydown}
       />
       <p class="uk-hint">
-        Satu kata saja. Kana, kanji, atau romaji. Bentuk apa pun: kamus, ます, て, た, atau ない.
+        Satu kata saja. Kana, kanji, atau romaji. Bentuk kamus, ます/ました/ません, ている, て/た/ない,
+        atau infleksi adjektiva.
       </p>
     </div>
     <button

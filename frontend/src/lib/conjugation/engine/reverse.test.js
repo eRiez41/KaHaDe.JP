@@ -110,6 +110,86 @@ describe('reverse nai-form', () => {
   })
 })
 
+describe('polite and progressive forms', () => {
+  test.each([
+    ['たべました', 'mashita'],
+    ['たべません', 'masen'],
+    ['たべませんでした', 'masendeshita'],
+    ['たべなかった', 'nakatta'],
+    ['たべている', 'teiru'],
+    ['たべています', 'teiruMasu'],
+    ['たべていました', 'teitaMasu'],
+  ])('%s carries form %s', (input, form) => {
+    expect(reverseToKamus(input).kandidat[0].form).toBe(form)
+  })
+
+  test('progressive forms reverse to the right verb', () => {
+    expect(reverseToKamus('たべています').kamus).toBe('たべる')
+    expect(reverseToKamus('のんでいます').kamus).toBe('のむ')
+  })
+})
+
+describe('adjective candidates', () => {
+  test('i-adjective endings add a dictionary candidate', () => {
+    expect(reverseToKamus('たかくない').kandidat).toContainEqual(
+      expect.objectContaining({ kamus: 'たかい', form: 'iNeg' }),
+    )
+    expect(reverseToKamus('たかかった').kandidat).toContainEqual(
+      expect.objectContaining({ kamus: 'たかい', form: 'iPast' }),
+    )
+  })
+
+  test('na-adjective endings add a dictionary candidate', () => {
+    expect(reverseToKamus('げんきな').kandidat).toContainEqual(
+      expect.objectContaining({ kamus: 'げんき', form: 'naAttr' }),
+    )
+    expect(reverseToKamus('げんきじゃない').kandidat).toContainEqual(
+      expect.objectContaining({ kamus: 'げんき', form: 'naNeg' }),
+    )
+  })
+})
+
+describe('derived form candidates', () => {
+  test.each([
+    ['たべたい', 'たべる', 'tai'],
+    ['たべたら', 'たべる', 'tara'],
+    ['たべれば', 'たべる', 'ba'],
+    ['たべられる', 'たべる', 'potential'],
+    ['たべさせる', 'たべる', 'causative'],
+    ['たべさせられる', 'たべる', 'causativePassive'],
+    ['たべろ', 'たべる', 'imperative'],
+    ['たべよう', 'たべる', 'volitional'],
+    ['たべなさい', 'たべる', 'nasai'],
+    ['たべないで', 'たべる', 'naide'],
+    ['たべなくて', 'たべる', 'nakute'],
+    ['たべちゃった', 'たべる', 'chatta'],
+    ['たべながら', 'たべる', 'nagara'],
+    ['たべたり', 'たべる', 'tari'],
+    ['たかそう', 'たかい', 'sou'],
+    ['たかすぎる', 'たかい', 'sugiru'],
+    ['たべすぎる', 'たべる', 'sugiru'],
+    ['いったら', 'いく', 'tara'],
+    ['いけば', 'いく', 'ba'],
+    ['いける', 'いく', 'potential'],
+    ['いかせる', 'いく', 'causative'],
+    ['いきたい', 'いく', 'tai'],
+    ['こさせる', 'くる', 'causative'],
+    ['来させる', '来る', 'causative'],
+    ['来させられる', '来る', 'causativePassive'],
+    ['べんきょうしたい', 'べんきょうする', 'tai'],
+    ['べんきょうしたら', 'べんきょうする', 'tara'],
+  ])('%s → %s (%s)', (input, kamus, form) => {
+    const result = reverseToKamus(input)
+    expect(result.form).toBe(form)
+    expect(result.kandidat.map((item) => item.kamus)).toContain(kamus)
+  })
+
+  test('plain dictionary words still reach the reverse engine', () => {
+    expect(() => reverseToKamus('たべる')).not.toThrow()
+    expect(reverseToKamus('がくせい').kandidat[0].kamus).toBe('がくせい')
+  })
+})
+
 describe('ambiguity', () => {
   test('かえる has three curated candidates', () => {
     const result = reverseToKamus('かえる')

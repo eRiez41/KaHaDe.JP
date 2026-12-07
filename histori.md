@@ -1,6 +1,6 @@
 # Histori Pengerjaan — Menu Perubahan Kata
 
-Terakhir diperbarui: 1 November 2026
+Terakhir diperbarui: 28 November 2026
 
 ## Ringkasan
 
@@ -97,6 +97,52 @@ Status akhir:
 - Grup lesson memakai relasi `kanji_lesson.lesson_id`; entri lama dimigrasikan ke **Lesson 1** agar tetap terlihat.
 - Flashcard memakai data yang sedang aktif: hasil filter bab di sub-menu Bab, dan hasil filter lesson + pencarian di sub-menu Lesson.
 
+## Update 4 November 2026 — Access Log Realtime
+
+### Yang berubah
+
+- Setiap perpindahan halaman di app sekarang mengirim beacon ringan ke `POST /api/visit`.
+- Backend mencatat satu baris log `msg=visit` berisi:
+  - IP asli pengunjung (dibaca dari `X-Forwarded-For` yang diteruskan ngrok + Vite);
+  - halaman yang dibuka (mis. `#/kanji`, `#/bab/3`, `#/ubah-kata/masu-te`);
+  - device (`Mobile` / `Tablet` / `Desktop`), OS, dan browser hasil parsing user-agent;
+  - model perangkat asli saat tersedia (mis. `SM-S918B`, `Pixel 8`) lewat User-Agent Client Hints;
+  - lokasi perkiraan dari IP dalam format `Kota, Negara` (lookup `ipwho.is`, di-cache 6 jam).
+- Log ditulis ke stdout backend, jadi langsung terlihat realtime di terminal.
+- Output sengaja dibuat satu baris per kunjungan: jam, IP, halaman, device + model, lokasi.
+
+### Cara melihat
+
+```bash
+./scripts/access-log.sh
+# atau kalau lokasi log berbeda:
+./scripts/access-log.sh /path/ke/backend.log
+```
+
+Contoh output:
+
+```
+09:31:22  157.20.121.55  #/kanji  Mobile/Android/Chrome (SM-S918B)  Jakarta, Indonesia
+09:31:28  157.20.121.55  #/dashboard  Desktop/Windows/Edge  Jakarta, Indonesia
+```
+
+### Teknis
+
+- `frontend/src/lib/visit-log.js` mengirim beacon lewat `navigator.sendBeacon` (fallback `fetch` + `keepalive`), dengan dedupe agar tidak dobel. Model perangkat diambil sekali per page load lewat `navigator.userAgentData.getHighEntropyValues(['model', ...])` (dengan timeout 1,2 detik agar navigasi tetap cepat).
+- `frontend/src/App.svelte` memanggil `logVisit()` setiap `route` berubah.
+- `frontend/vite.config.js` memakai `xfwd: true` pada proxy `/api` agar IP asli dari ngrok tidak hilang.
+- `backend/internal/handlers/visit.go` menangani beacon, memilih IP dari `X-Forwarded-For` / `X-Real-IP` / remote address, mem-parsing user-agent tanpa dependency baru, dan me-resolve lokasi lewat `ipwho.is` dengan cache + timeout 2 detik. IP privat/lokal tidak di-lookup. Model diambil dari Client Hints, dengan fallback ke model di user-agent Android bila tidak disamarkan (`K`).
+- iOS Safari/Firefox tidak menyediakan model lewat Client Hints, jadi tetap tampil tanpa model.
+- `scripts/access-log.sh` + `scripts/access-log.py` mem-format log menjadi satu baris per kunjungan agar enak dibaca realtime.
+
+### Pengujian
+
+- `go build`, `go vet`, dan `go test ./...` lolos (termasuk test beacon, prioritas `X-Forwarded-For`, parsing user-agent Android/iPhone/Windows/Linux, pemilihan model dari Client Hints/user-agent, dan skip lookup untuk IP privat).
+- `npm run build` lolos.
+- Uji langsung: beacon via backend (`203.0.113.9`), via proxy Vite (`198.51.100.7`), dan via URL ngrok mencatat IP publik asli (`157.20.121.55`).
+- Uji model: payload `model=SM-S918B` tampil sebagai `Mobile/Android/Chrome (SM-S918B)`; UA Android tanpa hint menampilkan `(Pixel 8)`; browser desktop tetap tanpa model.
+- Uji browser headless: membuka `#/kanji` memicu log visit dengan halaman yang benar.
+
 ## Update 4 November 2026 — Audio di Kanji Lesson
 
 ### Yang berubah
@@ -127,6 +173,156 @@ Status akhir:
 - `go test ./...` lolos, termasuk test generate dua bahasa, fallback `hira` → `kanji`, cleanup saat gagal, validasi merge, serta endpoint generate/serve kanji.
 - `npm run build` lolos.
 - Verifikasi live: migrasi `0004_kanji_audio.sql` diterapkan, generate item `13` menghasilkan `/api/kanji-audio/13/jp` + `/id` dengan status `ready`, file MP3 valid, dan download gabungan lesson `5` menghasilkan MP3 lewat `ffmpeg`.
+
+## Update 10 November 2026 — Audio Player Full-Screen
+
+### Yang berubah
+
+- Menu baru **Audio** (`#audio`) berupa pemutar full-screen: cover, judul + arti, seek bar, tombol sebelumnya/putar-berikutnya, **Shuffle**, **Repeat** (mati → semua → satu), dan pilihan kecepatan 0.5x–1.5x.
+- Dua tab terpisah: **Bab** dan **Kanji (Lesson)**. Tiap tab berisi accordion grup dengan jumlah audio siap.
+- Ada **Putar Semua** (semua grup di tab aktif), **Putar Pilihan** (hanya grup yang dicentang), tombol putar per grup, dan putar per track.
+- 1 track = 1 kosakata/kanji. Engine memutar audio Jepang lalu Indonesia secara otomatis; label bahasa (`Jepang` / `Indonesia`) dan posisi `x/total` tampil di stage.
+- Hanya item dengan `audioStatus === 'ready'` yang masuk daftar dan antrean.
+- Playback tetap sinkron dengan **Mini Player**: memutar di `#audio` lalu pindah ke `#bab`/`#kanji` melanjutkan track yang sama, dan kembali ke `#audio` menampilkan state terkini. Mini Player disembunyikan hanya saat berada di halaman Audio.
+
+### Teknis
+
+- Tidak ada engine audio baru dan tidak ada `<audio>` kedua. Halaman Audio mengendalikan instance `player.js` yang sudah dipakai Mini Player.
+- `frontend/src/lib/stores/audio-library.svelte.js` menangani daftar grup, cache item per grup, status loading/error, seleksi grup, dan filter audio siap.
+- Lazy load: daftar bab/lesson diambil lebih dulu (`GET /api/bab` atau `GET /api/lessons`); kosakata/kanji baru diambil saat accordion grup dibuka (`GET /api/bab/:id/kosakata` atau `GET /api/kanji-lessons?lessonId=...`). Saat **Putar Semua**, item grup diambil paralel sesuai kebutuhan.
+- `frontend/src/lib/player.js`: tambah `playAt(items, itemId)` (mulai dari track tertentu), `toggleShuffle`, `cycleRepeat`, penanganan repeat `all`/`one`, dan restart antrean yang menghormati shuffle.
+- `frontend/src/lib/player-core.js`: metadata track dipertahankan saat antrean di-refresh/di-remove dan current entry disinkronkan ulang setelah urutan antrean berubah.
+- `frontend/src/lib/player-tracks.js`: metadata tambahan `sourceType`, `groupId`, `groupName`, dan `trackKey` diteruskan ke entry antrean.
+- `frontend/src/lib/stores/player.js`: state baru `shuffle` dan `repeat`.
+- Komponen dipecah agar tetap kecil: `routes/AudioPlayer.svelte`, `components/audio/AudioPlayerStage.svelte`, `AudioPlaylist.svelte`, `AudioGroup.svelte`, `AudioTrackRow.svelte`, dan `AudioCover.svelte`.
+- `frontend/src/App.svelte`: route `audio`, entri navigasi atas & bawah, ikon inline (tanpa dependency ikon baru), dan `MiniPlayer` yang tidak dirender di `#audio`.
+- Tanpa perubahan backend; endpoint dan path audio yang sudah ada dipakai ulang.
+
+### Pengujian
+
+- `npm run build` lolos; `npm test` 120/120 lolos.
+- `go vet ./...` dan `go test ./...` lolos (backend tidak berubah).
+- Headless Chrome pada lebar 375, 768, dan 1280 px: tidak ada overflow horizontal; layout mobile menaruh stage di atas playlist, desktop dua kolom.
+- Lazy load terverifikasi lewat resource timing: setelah membuka accordion **Bab 20**, hanya `/api/bab/20/kosakata` yang diambil.
+- Sinkronisasi Mini Player terverifikasi: `#audio` → `#bab` → `#audio` mempertahankan track, posisi, dan kecepatan.
+- Alur pilihan terverifikasi: **Putar Pilihan (1)** hanya memakai grup yang dicentang dan menampilkan `1/22`.
+- Shuffle, siklus repeat (`Repeat mati` → `Ulang semua`), dan kecepatan `1.5x` (tersimpan di settings) terverifikasi.
+
+## Update 23 November 2026 — Perubahan Kata: bentuk input diperluas
+
+### Masalah
+
+Banyak kata yang dilaporkan "tidak terdeteksi". Diagnosis menunjukkan kamus bukan penyebab utama: dari 60 kata baku di kosakata, 49 mengembalikan 200 (10 sisanya adalah placeholder seperti `~さん` / `~人`, 1 transient 502). Probe `analyzeWord` menemukan 6 kegagalan: `分かりました`, `持っています`, `知っています`, `高くない`, `良かった`, `便利な`.
+
+Akar masalahnya di lapisan deteksi:
+
+- `分かりました` sudah di-reverse menjadi `分かる` dengan benar, tetapi `matchesInput` membandingkannya dengan `forms.masu` (`わかります`), bukan `forms.mashita` (`わかりました`).
+- `持っています` / `知っています` dibaca sebagai bentuk ます biasa karena diakhiri `ます`, sehingga menghasilkan kamus palsu seperti `持ってう`.
+- Infleksi adjektiva (`くない`, `かった`, `な`, `だった`, …) tidak punya aturan reverse sama sekali.
+- `〜なかった`, `〜ません`, dan `〜ませんでした` juga ternyata salah cocok dengan tabel `forms`.
+
+### Yang berubah
+
+- `detectForm.js`: menambah label untuk `mashita`, `masen`, `masendeshita`, `nakatta`, `teiru`/`teita`, dan infleksi adjektiva. Logika deteksi lama tidak diubah.
+- `reverse.js`: setiap kandidat sekarang boleh membawa kunci `form` sendiri. Polite ます (`ました`/`ません`/`ませんでした`), `なかった`, dan `ている`/`ていた` (termasuk `でいる`, bentuk sopan `ています`/`ていました`) punya kandidat terarah.
+- `reverseAdjective.js` (baru): menghasilkan kandidat kamus adjektiva dari akhiran `くない`, `くなかった`, `かった`, `くて`, `くなくて`, `な`, `だった`, `じゃない`, `じゃなかった`, `でした`. Kandidat yang salah tetap ditolak oleh lookup Jisho.
+- `validate.js`: `matchesInput` memakai pemetaan form → kunci tabel `forms`; bentuk `ている` diturunkan dari `forms.te`. Input kanji memakai jalur kanji lebih dulu, dengan jalur hira hanya sebagai fallback bila jalur pertama tidak menemukan kata (mencegah kandidat tambahan seperti `もう` / `漏る` pada `持っています`).
+- `InputSection.svelte`: hint dan contoh diperbarui (`分かりました`, `持っています`, `高くない`, `便利な`).
+
+### Pengujian
+
+- `npm test`: 138/138 lolos (15 test baru: polite ます, progressive, dan infleksi adjektiva). `npm run build` lolos.
+- Probe Jisho sungguhan di browser: 35/35 kata lolos, termasuk 6 kata yang sebelumnya gagal dan seluruh turunannya (`分かりませんでした`, `たかくなかった`, `便利じゃない`, `死んでいます`, `勉強しています`, dll).
+- UI `#ubah-kata` diverifikasi di headless Chrome: label input menampilkan "Bentuk ました", "Bentuk ています", "Bentuk くない (adjektiva-i)", "Bentuk な (adjektiva-na)"; tabel hasil dan romaji tampil normal tanpa overflow.
+
+### Catatan
+
+Kamus backend sengaja tidak diubah pada tahap ini. Fallback kamus lokal / dataset JMdict masih terbuka sebagai tahap berikutnya bila masih ada kata yang tidak ditemukan.
+
+### Lanjutan: suru-noun (`shitsumon` / `しつもん` / `質問`)
+
+User melaporkan `shitsumon` masih "kata tidak ada di kamus". Penelusuran menunjukkan `/api/lookup?q=しつもん` dan `?q=質問` keduanya **200** (Jisho: 質問, N5, `Noun` + `Suru verb`); langsung ke Jisho juga 200. Yang gagal adalah klasifikasi: karena ada POS `Suru verb`, kata dibaca sebagai `しつもんする`, lalu `matchesInput` menolak input polos `しつもん` yang tidak mengandung `する`.
+
+Perbaikannya:
+
+- `classify.js`: `preferNoun` membuat suru-noun dibaca sebagai kata benda bila diperlukan.
+- `validate.js`: suru-noun bentuk kamus kini menghasilkan dua kandidat — kata benda dulu, lalu `〜する`. Jika lookup hira `〜する` tidak ada, nama kanji diambil dari lookup noun lalu dipakai sebagai `漢字する` (Jisho tidak konsisten: `しつもんする` 200, tetapi `そうじする` 404 sedangkan `掃除する` 200).
+- `reverse.js`: akhiran hira `〜じ` (`そうじ`) kini dikenali sebagai calon suru-noun, dan `〜し` pada bentuk ます juga menghasilkan kandidat `noun + する` (Jisho yang memutuskan mana yang benar, sehingga `はなします` tetap `はなす`).
+- `validate.test.js`: 3 test baru: pasangan noun/verb, infleksi `しつもんします`/`して`/`しない`, dan regresi `はなします`.
+
+Verifikasi akhir: `npm test` **141/141**, `npm run build` lolos, probe Jisho **35/35** (termasuk `しつもん`, `質問`, `べんきょう`, `勉強`, `運動`, `掃除`, `そうじして`, dan `はなします`), dan UI `#ubah-kata` menampilkan dua tab **Noun** + **Irregular** untuk `shitsumon`/`しつもん`/`質問` tanpa error. Backend/kamus tetap tidak diubah.
+
+## Update 23 November 2026 — Bab: Minna 1 & Minna 2
+
+### Yang berubah
+
+- Menu **Bab** diganti menjadi **Kotoba** pada navigasi atas/bawah, judul halaman daftar, statistik, dan empty state. Route tetap `#bab`; tombol "Tambah Bab" dan field API tidak berubah.
+- Halaman daftar Bab sekarang punya tab **Minna 1** dan **Minna 2** di bagian atas.
+- Pengelompokan memakai nomor pada nama bab: **1–25 → Minna 1**, **26–50 → Minna 2**. ID bab tidak dipakai karena data lama tidak selalu urut (mis. `id 14` bernama "Bab 13").
+- Tab menampilkan jumlah bab di masing-masing grup; statistik bab/kata/audio di header mengikuti tab aktif.
+- Tab awal adalah **Minna 1** dan pilihan terakhir disimpan di `localStorage` (`bab-minna`), jadi tetap tersimpan saat pindah halaman.
+- Sortir dan mode tampilan (card/list) tetap berlaku di dalam tab aktif.
+- Empty state khusus untuk Minna 2: menjelaskan bahwa bab memakai nomor 26–50 dan menyediakan tombol Tambah Bab untuk admin.
+
+### Teknis
+
+- Helper baru `frontend/src/lib/bab-group.js`: parsing nomor bab, penentuan grup, filter, hitungan per grup, dan load/save preferensi tab.
+- `frontend/src/routes/BabList.svelte` memakai helper tersebut untuk membatasi daftar sebelum di-sort dan dirender; tidak ada perubahan backend maupun API.
+- Test unit baru `frontend/src/lib/bab-group.test.js` (3 kasus) mencakup parsing nama, pengelompokan, dan kekebalan terhadap ID yang tidak urut.
+
+### Pengujian
+
+- `npm run build` lolos; `npm test` 123/123 lolos (termasuk 3 test baru).
+- Headless Chrome pada lebar 375, 768, dan 1280 px: tab default Minna 1 menampilkan 25 bab / 1365 kata / 1365 audio; setelah pindah ke Minna 2 menampilkan empty state dan 0 bab; pilihan tab bertahan setelah reload; tidak ada overflow horizontal; tidak ada error console.
+
+## Update 27 November 2026 — Admin mode & persistensi tampilan
+
+### Masalah
+
+- Trigger admin mode dulunya tap 2× ikon theme. Karena tombol yang sama juga mengganti tema, tap pertama mengubah tema dan sering mengganggu deteksi tap kedua.
+- Setelah login admin, aplikasi selalu memaksa hash ke `#settings` walaupun admin dipicu dari halaman lain (mis. `#ubah-kata`).
+- `handleThemeTap` juga memanggil `window.location.reload()` saat logout, yang ikut menghapus state halaman.
+- Saat HP sleep lalu dibuka lagi (dan sesekali di desktop), halaman kembali ke awal: input Perubahan Kata hilang dan Kanji Lesson kembali ke “Semua Lesson”.
+
+### Yang berubah
+
+- `App.svelte`: trigger admin dipindah ke logo **KaHaDe.JP**. Tap 2× logo membuka dialog password bila belum admin, dan mengeluarkan mode admin bila sudah admin. Tombol theme sekarang murni mengganti terang/gelap.
+- Navigasi home dari logo tetap ada, tetapi ditunda ~400 ms supaya tap kedua sempat terdeteksi; tap ganda tidak pernah memindahkan halaman.
+- `handleAdminLogin` tidak lagi mengubah hash/route — halaman tempat user mentrigger admin tetap dipertahankan. Nav atas/bawah dan kontrol admin mengikuti `auth.isAdmin` secara reaktif, tanpa reload.
+- Helper baru `frontend/src/lib/ui-state.js`: baca/tulis JSON di `localStorage` dengan namespace `kahade:ui:` dan fallback aman bila storage tidak tersedia.
+- `UbahKata.svelte`: input, tab kandidat aktif, pin, dan grup yang dibuka disimpan. Saat halaman dipasang ulang, input lama otomatis dianalisis lagi tanpa scroll paksa atau toast error.
+- `Kanji.svelte` + `kanji-lesson-store.svelte.js` + `KanjiLessonPanel.svelte`: tab Kanji, lesson terpilih, query, dan halaman disimpan. Reset ke halaman 1 hanya terjadi saat lesson/query benar-benar berubah, bukan saat restore pertama.
+
+### Pengujian
+
+- `npm run build` lolos; `npm test` **144/144** (3 test baru untuk `ui-state`).
+- Headless Chrome desktop: tap 2× logo membuka dialog di `#ubah-kata`; setelah password diterima hash tetap `#ubah-kata` dan menu Settings muncul; tombol theme mengubah `dark` tanpa pindah halaman; tap 2× logo lagi mengeluarkan admin tanpa reload; tap tunggal logo tetap ke `#dashboard`.
+- Setelah refresh: input `しつもん` + hasil Noun/Irregular kembali; lesson Kanji `20` dan tab “Kanji Lesson” kembali.
+- Headless Chrome 375 px: dialog admin terbuka, hash tetap `#ubah-kata`, menu Settings muncul di navigasi bawah, tanpa overflow horizontal.
+
+## Update 28 November 2026 — Perubahan Kata: bentuk turunan diperluas
+
+### Masalah
+
+User melaporkan bank kata masih terasa kurang. Probe 57 kata di `analyzeWord` menunjukkan **37 lolos / 20 gagal**: seluruh kegagalan adalah bentuk turunan yang belum punya jalur reverse (`たべたい`, `たべたら`, `たべれば`, `たべさせる`, `たべろ`, `たべよう`, `たべなさい`, `たべないで`, `たべなくて`, `たべちゃった`, `たべながら`, `たべたり`, `たかそう`, `たかすぎる`, `行ったら`, `行けば`, `行かせる`, `来させる`, `勉強したい`, `勉強したら`). Karena tidak dikenali, kata jatuh ke jalur kamus polos dan Jisho menerima entri yang kebetulan sama tulisannya: `行きたい` → 生き体, `行ける` → 生ける, `たべられる` → 食べられる.
+
+### Yang berubah
+
+- `reverse.js`: rule reverse baru untuk `たい`, `たら`, `たり`, `ば`, potensial/pasif (`られる`, `できる`, a-dan+`れる`), kausatif (`させる`), kausatif-pasif (`させられる`), volitional (`よう` / o-dan+`う`), imperatif (`ろ`, `しろ`, `こい`), `なさい`, `ないで`, `なくて`, `ながら`, contraction `ちゃった`/`じゃった`, `そう`, dan `すぎる`.
+- Stem turunan memakai ulang jalur `ます` yang sudah teruji (`たべたい` → `たべます` → `たべる`; `べんきょうしよう` → `べんきょうします` → `べんきょうする`), jadi aturan godan/ichidan/suru tidak diduplikasi.
+- `conjugate.js`: tabel `forms` setiap verba kini punya `nasai`, `nagara`, `sugiru`, `tari`, dan `chatta` supaya `matchesInput` bisa membandingkan dengan tulisan asli pengguna.
+- `reverseAdjective.js`: kandidat `そう` dan `すぎる` untuk adjektiva-i/na ditambahkan, termasuk `よさそう`.
+- `validate.js`: fallback kamus polos **hanya** dipakai bila semua kandidat turunan gagal. Ini yang mencegah `いける` / `いきたい` / `たべられる` jatuh ke entri Jisho yang salah. `FORM_KEYS` dan `matchesInput` diperluas untuk kunci bentuk baru.
+- `detectForm.js`: label untuk 19 bentuk baru (mis. "Bentuk たい", "Bentuk kausatif", "Bentuk potensial") agar UI menampilkan form yang benar.
+- `normalize.js`: override baca untuk `来させる` → `こさせる`, `来させられる` → `こさせられる`, `来られる` → `こられる` (kuromoji salah membaca sebagai `きた-`).
+- Regresi sengaja dijaga: `かえる` tetap tiga kandidat (潜在 rule `え` tidak dipakai agar tidak berubah jadi 買う), `たべる` tetap kata kamus, dan `はなします` tetap `はなす`.
+
+### Pengujian
+
+- `npm test` **174/174** (33 test baru di `reverse.test.js` dan 2 di `validate.test.js`), `npm run build` lolos.
+- Probe browser sungguhan: **57/57** lolos (dulu 37/57). `行きたい`, `行ける`, dan `たべられる` kini masing-masing menjadi `行く`, `行く`, dan `たべる` dengan label bentuk yang tepat.
+- UI `#ubah-kata` di headless Chrome: `たべたい` → **たべる / Bentuk たい**, `たべさせる` → **Bentuk kausatif**, `たかそう` → **たかい / Bentuk そう**, `行ける` → **いく / Bentuk potensial**, `来させる` → **くる / Bentuk kausatif**. Nol error console.
+- Backend, kamus, dan JMdict fallback masih sengaja tidak disentuh.
 
 ## Status Roadmap
 
@@ -267,7 +463,7 @@ Hal-hal berikut bukan bug yang menghalangi, tetapi perlu diketahui:
 5. **Keigo disederhanakan.** Pasangan tidak beraturan hanya untuk verba umum. Verba lain memakai pola お + stem + になる / する, yang tidak selalu tepat untuk semua konteks honorifik.
 6. **`あります`.** Bentuk pasifnya (`あられる`) sangat jarang dipakai dalam bahasa Jepang nyata; ditampilkan sebagai bentuk mekanis dengan glos “bentuk pasif dari ada”.
 7. **Adjektiva.** Beberapa adjektiva-na ditandai kamus sebagai adverb/noun (mis. 大変); saat ini ditangani lewat daftar pengecualian. Adjektiva lain dengan tag serupa bisa ikut ditolak bila tidak ada di daftar.
-8. **Belum ada riwayat.** Analisis masih stateless; belum menyimpan 50 entri terakhir di `localStorage`.
+8. **Belum ada riwayat 50 entri.** State halaman terakhir (input, tab, lesson, halaman) kini disimpan di `localStorage`, tetapi daftar riwayat analisis belum ada.
 
 ## Saran Pengembangan Berikutnya
 

@@ -109,7 +109,7 @@ export function classifyKamus(input) {
 
 // Classify a Jisho entry. Verb POS wins over noun POS because する compounds
 // are tagged as both Noun and Suru verb.
-export function classifyDictionary(dictionary, { inputHira = '' } = {}) {
+export function classifyDictionary(dictionary, { inputHira = '', preferNoun = false } = {}) {
   const pos = posText(dictionary)
   const reading = kana(dictionary?.reading) || kana(dictionary?.word)
   const word = kana(dictionary?.word) || reading
@@ -125,7 +125,7 @@ export function classifyDictionary(dictionary, { inputHira = '' } = {}) {
     }
   }
 
-  if (/Suru verb|Aux\. verb suru/i.test(pos)) {
+  if (!preferNoun && /Suru verb|Aux\. verb suru/i.test(pos)) {
     const base = suruBase(reading)
     return {
       classType: 'verb',

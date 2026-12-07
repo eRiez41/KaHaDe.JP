@@ -5,7 +5,8 @@ import { classifyDictionary, classLabel, golonganLabel, shortClassLabel } from '
 import { buildForms, buildPrimaryRows } from './engine/conjugate.js'
 import { FORM_LABEL } from './engine/detectForm.js'
 import { hasKanji, normalizeInput, validateInput } from './engine/normalize.js'
-import { reverseToKamus } from './engine/reverse.js'
+import { reverseDictionary, reverseToKamus } from './engine/reverse.js'
+import { adjectiveCandidates } from './engine/reverseAdjective.js'
 import { romaji } from './engine/romaji.js'
 import { buildPatternTables } from './patternsLoader.js'
 
@@ -45,20 +46,80 @@ function candidateKeys(candidate) {
   return [candidate.word, candidate.kamus, stripCopula(candidate.kamus ?? '')]
 }
 
-function matchesInput(analysis, inputHira) {
-  if (hasKanji(inputHira)) return true
-  if (analysis.classType === 'verb') {
-    const expected =
-      analysis.inputForm === 'dictionary'
-        ? analysis.forms.kamus
-        : analysis.forms[analysis.inputForm]
-    return expected === inputHira
-  }
-  return analysis.forms.kamus === stripCopula(inputHira)
+// Detected forms are intentionally broader than the generated form tables:
+// one input can be a verb or an adjective, so each candidate carries its own
+// form key and the dictionary decides which one is real.
+const FORM_KEYS = {
+  dictionary: 'kamus',
+  masu: 'masu',
+  masen: 'masen',
+  mashita: 'mashita',
+  masendeshita: 'masendeshita',
+  te: 'te',
+  ta: 'ta',
+  nai: 'nai',
+  nakatta: 'nakatta',
+  iNeg: 'neg',
+  iPast: 'past',
+  iPastNeg: 'pastNeg',
+  iTe: 'te',
+  iTeNeg: 'teNeg',
+  naAttr: 'attributive',
+  naPast: 'past',
+  naPastNeg: 'pastNeg',
+  naNeg: 'neg',
+  naPolitePast: 'politePast',
+  tai: 'tai',
+  tara: 'tara',
+  ba: 'ba',
+  potential: 'potential',
+  passive: 'passive',
+  causative: 'causative',
+  causativePassive: 'causativePassive',
+  volitional: 'volitional',
+  imperative: 'imperative',
+  nasai: 'nasai',
+  naide: 'naide',
+  nakute: 'nakute',
+  tari: 'tari',
+  nagara: 'nagara',
+  chatta: 'chatta',
+  sou: 'sou',
+  sugiru: 'sugiru',
 }
 
-function buildAnalysis(dictionary, inputHira, inputForm) {
-  const classified = classifyDictionary(dictionary, { inputHira })
+const PROGRESSIVE_FORMS = {
+  teiru: (forms) => `${forms.te}いる`,
+  teita: (forms) => `${forms.te}いた`,
+  teiruMasu: (forms) => `${forms.te}います`,
+  teitaMasu: (forms) => `${forms.te}いました`,
+}
+
+function expectedForm(analysis, form) {
+  if (PROGRESSIVE_FORMS[form]) return PROGRESSIVE_FORMS[form](analysis.forms)
+  return analysis.forms[FORM_KEYS[form] ?? form] ?? analysis.forms.kamus
+}
+
+function matchesInput(analysis, inputHira, form = analysis.inputForm) {
+  if (hasKanji(inputHira)) return true
+  // Jisho tags suru nouns (質問, 勉強) as "Noun, Suru verb". The bare noun is
+  // still a valid dictionary-form input even though its verb reading is
+  // 〜する.
+  if (
+    form === 'dictionary' &&
+    analysis.classType === 'verb' &&
+    analysis.suruNoun &&
+    inputHira === analysis.suruNoun
+  ) {
+    return true
+  }
+  const expected = expectedForm(analysis, form)
+  if (analysis.classType === 'verb') return expected === inputHira
+  return expected === inputHira || expected === stripCopula(inputHira)
+}
+
+function buildAnalysis(dictionary, inputHira, inputForm, options = {}) {
+  const classified = classifyDictionary(dictionary, { inputHira, ...options })
   const analysis = {
     ...classified,
     dictionary,
@@ -92,13 +153,52 @@ function buildAnalysis(dictionary, inputHira, inputForm) {
   return analysis
 }
 
-async function analyzeCandidate(candidate, inputHira, inputForm) {
-  const dictionary = await lookupFirst(candidateKeys(candidate))
-  if (!dictionary) return null
+// Jisho does not consistently index hira 〜する spellings (そうじする is 404,
+// but 掃除する is 200). Recover the kanji spelling from the suru noun itself.
+async function lookupSuruAlternative(candidate) {
+  const kamus = candidate.kamus
+  if (typeof kamus !== 'string' || !kamus.endsWith('する')) return null
+  const noun = kamus.slice(0, -2)
+  if (!noun) return null
 
-  const analysis = buildAnalysis(dictionary, inputHira, inputForm)
-  if (!matchesInput(analysis, inputHira)) return null
-  return analysis
+  try {
+    const entry = await lookupWord(noun)
+    if (!/Suru verb/i.test((entry.partsOfSpeech ?? []).join(' '))) return null
+    if (!hasKanji(entry.word)) return null
+    return await lookupWord(`${entry.word}する`)
+  } catch (error) {
+    if (error?.status === 404) return null
+    throw error
+  }
+}
+
+async function analyzeCandidate(candidate, inputHira, inputForm) {
+  const dictionary = (await lookupFirst(candidateKeys(candidate))) ?? (await lookupSuruAlternative(candidate))
+  if (!dictionary) return []
+
+  const form = candidate.form ?? inputForm
+  const verb = buildAnalysis(dictionary, inputHira, form)
+  const analyses = [verb]
+
+  // Show the bare noun first, followed by its 〜する verb reading. The kanji
+  // comparison keeps this working when kuromoji cannot resolve the reading.
+  const bareSuruNoun =
+    inputHira === verb.suruNoun || (hasKanji(inputHira) && inputHira === verb.word)
+  if (form === 'dictionary' && verb.classType === 'verb' && verb.suruNoun && bareSuruNoun) {
+    analyses.unshift(buildAnalysis(dictionary, inputHira, form, { preferNoun: true }))
+  }
+
+  return analyses.filter((analysis) => matchesInput(analysis, inputHira, form))
+}
+
+function dedupeReverse(candidates) {
+  const seen = new Set()
+  return candidates.filter((candidate) => {
+    const key = `${candidate.kamus}|${candidate.word ?? ''}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 function dedupeCandidates(candidates) {
@@ -123,10 +223,44 @@ export async function analyzeWord(input) {
     reversed = { form: 'dictionary', kandidat: [{ kamus: reverseInput }] }
   }
 
-  const candidates = []
-  for (const candidate of reversed.kandidat) {
-    const analysis = await analyzeCandidate(candidate, inputHira, reversed.form)
-    if (analysis) candidates.push(analysis)
+  // Kanji keeps surface forms the kana rules cannot reverse (勉強して →
+  // 勉強する). Kana is only a fallback when the kanji path finds nothing,
+  // so it cannot add bogus extra candidates to a successful lookup.
+  let reversedHira = null
+  if (reverseInput !== inputHira) {
+    try {
+      reversedHira = reverseToKamus(inputHira)
+    } catch {
+      reversedHira = null
+    }
+  }
+
+  const analyzeCandidates = async (list) => {
+    const found = []
+    for (const candidate of dedupeReverse(list)) {
+      found.push(...(await analyzeCandidate(candidate, inputHira, reversed.form)))
+    }
+    return found
+  }
+
+  let candidates = await analyzeCandidates(reversed.kandidat)
+  if (!candidates.length && reversedHira) {
+    candidates = await analyzeCandidates(reversedHira.kandidat)
+  }
+
+  // A derived rule can produce a bogus base candidate (たべる → たぶ for the
+  // potential form, for example). Only then do we treat the surface itself as
+  // a plain dictionary word. This keeps real derived matches from being
+  // replaced by same-spelling Jisho entries like 生ける or 生き体.
+  const dictionaryFallback = (source) => [
+    ...reverseDictionary(source).map((candidate) => ({ ...candidate, form: 'dictionary' })),
+    ...adjectiveCandidates(source),
+  ]
+  if (!candidates.length) {
+    candidates = await analyzeCandidates(dictionaryFallback(reverseInput))
+  }
+  if (!candidates.length && inputHira !== reverseInput) {
+    candidates = await analyzeCandidates(dictionaryFallback(inputHira))
   }
 
   const unique = dedupeCandidates(candidates)
@@ -134,12 +268,13 @@ export async function analyzeWord(input) {
     throw new Error(NO_MATCH_MESSAGE)
   }
 
+  const activeForm = unique[0].inputForm ?? reversed.form
   return {
     input: {
       original,
       hira: inputHira,
-      form: reversed.form,
-      formLabel: FORM_LABEL[reversed.form] ?? '',
+      form: activeForm,
+      formLabel: FORM_LABEL[activeForm] ?? '',
       romaji: romaji(inputHira),
     },
     candidates: unique,

@@ -4,6 +4,14 @@ const KANJI_PATTERN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々〆ヵヶ]/
 const JAPANESE_OR_LATIN = /[a-zA-Z\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々〆ヵヶ]/
 const KANA_PATTERN = /[\u3040-\u30ff]/
 
+// Kuromoji reads these 来る inflections as きた- even though the correct stem
+// is こ-. They would otherwise miss the こさせる / こられる form tables.
+const KANJI_READING_OVERRIDES = {
+  来させる: 'こさせる',
+  来させられる: 'こさせられる',
+  来られる: 'こられる',
+}
+
 export function hasKanji(text) {
   return KANJI_PATTERN.test(text ?? '')
 }
@@ -32,6 +40,10 @@ export async function normalizeInput(input, { toHira } = {}) {
   const raw = validateInput(input)
   if (!hasKanji(raw)) {
     return normalizeToHiragana(raw)
+  }
+
+  if (KANJI_READING_OVERRIDES[raw]) {
+    return KANJI_READING_OVERRIDES[raw]
   }
 
   if (typeof toHira === 'function') {
