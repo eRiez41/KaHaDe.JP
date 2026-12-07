@@ -4,6 +4,13 @@
   import BabCard from '../components/BabCard.svelte'
   import { auth } from '../lib/auth.svelte.js'
   import { downloadBabAudio, exportBab, getKosakataList } from '../lib/api.js'
+  import {
+    countBabsByMinna,
+    filterBabsByMinna,
+    loadMinnaTab,
+    MINNA_TABS,
+    saveMinnaTab,
+  } from '../lib/bab-group.js'
   import { downloadJSON } from '../lib/download.js'
   import { player } from '../lib/player.js'
   import { babStore, loadBabs, removeBab } from '../lib/stores/data.svelte.js'
@@ -57,15 +64,17 @@
 
   let viewMode = $state(initialView())
   let sortMode = $state(initialSort())
+  let minna = $state(loadMinnaTab())
   let busyId = $state(null)
   const isAdmin = $derived(auth.isAdmin)
 
-  const totalBab = $derived(babStore.items.length)
-  const totalKata = $derived(babStore.items.reduce((sum, bab) => sum + bab.countKosakata, 0))
-  const totalAudio = $derived(
-    babStore.items.reduce((sum, bab) => sum + bab.audioReadyCount, 0),
-  )
-  const sortedBabs = $derived(sortBabs(babStore.items, sortMode))
+  const minnaCounts = $derived(countBabsByMinna(babStore.items))
+  const activeMinna = $derived(MINNA_TABS.find((tab) => tab.key === minna) || MINNA_TABS[0])
+  const scopedBabs = $derived(filterBabsByMinna(babStore.items, minna))
+  const totalBab = $derived(scopedBabs.length)
+  const totalKata = $derived(scopedBabs.reduce((sum, bab) => sum + bab.countKosakata, 0))
+  const totalAudio = $derived(scopedBabs.reduce((sum, bab) => sum + bab.audioReadyCount, 0))
+  const sortedBabs = $derived(sortBabs(scopedBabs, sortMode))
 
   onMount(() => {
     loadBabs()
@@ -87,6 +96,14 @@
     } catch {
       // ignore storage failures
     }
+  }
+
+  function setMinna(key) {
+    if (key === minna || !MINNA_TABS.some((tab) => tab.key === key)) {
+      return
+    }
+    minna = key
+    saveMinnaTab(key)
   }
 
   function openCreate() {
@@ -176,7 +193,7 @@
     <div class="space-y-2">
       <h1 class="text-headline-lg font-bold tracking-tight sm:text-headline-xl">Kotoba</h1>
       <p class="text-body-md text-on-surface-variant">
-        {totalBab} kotoba · {totalKata} kata · {totalAudio} audio siap
+        {activeMinna.label} · {totalBab} kotoba · {totalKata} kata · {totalAudio} audio siap
       </p>
     </div>
 
@@ -232,6 +249,36 @@
     </div>
   </header>
 
+  <div
+    class="flex w-full flex-col gap-1 rounded-2xl bg-surface-high p-1 sm:w-auto sm:flex-row"
+    role="tablist"
+    aria-label="Edisi Minna no Nihongo"
+  >
+    {#each MINNA_TABS as tab (tab.key)}
+      <button
+        type="button"
+        role="tab"
+        aria-selected={minna === tab.key}
+        aria-controls={`bab-panel-${tab.key}`}
+        class="flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-label-lg font-semibold transition-colors sm:flex-none sm:px-5 {minna ===
+        tab.key
+          ? 'bg-primary-container text-primary-on-container shadow-level-1'
+          : 'text-on-surface-variant hover:text-on-surface'}"
+        onclick={() => setMinna(tab.key)}
+      >
+        {tab.label}
+        <span
+          class="rounded-full px-2 py-0.5 text-label-md tabular-nums {minna === tab.key
+            ? 'bg-primary/15'
+            : 'bg-surface-container'}"
+        >
+          {minnaCounts[tab.key]}
+        </span>
+      </button>
+    {/each}
+  </div>
+
+  <div id={`bab-panel-${minna}`} role="tabpanel">
   {#if babStore.status === 'error'}
     <div class="space-y-3 rounded-lg bg-error/10 p-4" role="alert">
       <div>
@@ -264,6 +311,26 @@
       </p>
       <button type="button" class="btn btn-primary mt-4" onclick={openCreate}>Tambah Bab</button>
     </div>
+  {:else if scopedBabs.length === 0}
+    <div class="rounded-lg border border-dashed border-outline-variant bg-surface-container/60 p-8 text-center">
+      <div class="mx-auto grid h-14 w-14 place-items-center rounded-full bg-primary-container text-primary-on-container">
+        <svg viewBox="0 0 24 24" class="h-7 w-7" fill="currentColor" aria-hidden="true">
+          <path d="M5 5.5A1.5 1.5 0 0 1 6.5 4h11A1.5 1.5 0 0 1 19 5.5v13a1 1 0 0 1-2 0V6H7v12.5a1 1 0 0 1-2 0V5.5Zm3.5 5a1 1 0 0 1 1-1h5a1 1 0 1 1 0 2h-5a1 1 0 0 1-1-1Zm0 4a1 1 0 1 1 2 0 1 1 0 0 1-2 0Zm4 0a1 1 0 1 1 2 0 1 1 0 0 1-2 0Z" />
+        </svg>
+      </div>
+      <h2 class="mt-3 text-title-md">Belum ada kotoba di {activeMinna.label}</h2>
+      <p class="mx-auto mt-1 max-w-md text-body-md text-on-surface-variant">
+        {#if minna === 'minna2'}
+          Kotoba Minna 2 memakai nomor 26–50. Buat bab bernama "Bab 26" dan seterusnya, lalu isi
+          kosakatanya di sini.
+        {:else}
+          Buat bab bernomor 1–25 untuk mengisi Minna 1.
+        {/if}
+      </p>
+      {#if isAdmin}
+        <button type="button" class="btn btn-primary mt-4" onclick={openCreate}>Tambah Bab</button>
+      {/if}
+    </div>
   {:else if viewMode === 'list'}
     <div class="table-shell overflow-x-auto">
       <table class="w-full min-w-[640px] border-collapse text-left">
@@ -288,13 +355,15 @@
                   {bab.nama}
                 </a>
               </td>
-              <td class="px-4 py-2.5 text-body-md text-on-surface-variant">{bab.countKosakata}</td>
+              <td class="px-4 py-2.5 font-mono text-body-md text-on-surface-variant">
+                {bab.countKosakata}
+              </td>
               <td class="px-4 py-2.5">
                 <div class="flex items-center gap-2">
                   <div class="h-1.5 w-24 overflow-hidden rounded-full bg-surface-high">
                     <div class="h-full rounded-full bg-primary" style={`width: ${percent(bab)}%`}></div>
                   </div>
-                  <span class="text-label-md tabular-nums text-on-surface-variant">
+                  <span class="font-mono text-label-md tabular-nums text-on-surface-variant">
                     {bab.audioReadyCount}/{bab.countKosakata}
                   </span>
                 </div>
@@ -358,4 +427,5 @@
       {/each}
     </div>
   {/if}
+  </div>
 </section>
