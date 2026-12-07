@@ -6,7 +6,7 @@ File ini adalah catatan kerja yang WAJIB di-update oleh agent.
 Berbeda dari histori.md (yang mencatat yang SUDAH selesai),
 file ini mencatat yang BELUM / SEDANG dikerjakan.
 
-Terakhir diperbarui: 28 November 2026
+Terakhir diperbarui: 7 Desember 2026
 
 ============================================================
 ATURAN UPDATE
@@ -44,112 +44,7 @@ ATURAN UPDATE
 ⏸️ MENUNGGU KONFIRMASI USER
 ============================================================
 
-(sudah selesai secara teknis, tapi belum di-commit/push —
-lihat push.md untuk flow tanya-jawab)
-
-- [ ] Perubahan Kata: bentuk input diperluas (banyak kata tidak terdeteksi)
-  → File terdampak: frontend/src/lib/conjugation/validate.js,
-                    frontend/src/lib/conjugation/engine/reverse.js,
-                    frontend/src/lib/conjugation/engine/conjugate.js,
-                    frontend/src/lib/conjugation/engine/classify.js,
-                    frontend/src/lib/conjugation/engine/reverseAdjective.js (baru),
-                    frontend/src/lib/conjugation/engine/detectForm.js,
-                    frontend/src/lib/conjugation/engine/normalize.js,
-                    frontend/src/components/ubah-kata/InputSection.svelte,
-                    frontend/src/lib/conjugation/validate.test.js,
-                    frontend/src/lib/conjugation/engine/reverse.test.js,
-                    histori.md,
-                    tunggakan_kerja.txt
-  → Catatan: user memilih "engine dulu" lagi (28 November 2026). Batch awal
-    menutup `ました`/`ません`/`ませんでした`/`なかった`, `ている`/`ていた`,
-    dan infleksi adjektiva; lanjutan suru-noun menutup `shitsumon`/
-    `しつもん`/`質問` (dua kandidat: noun lalu `〜する`, plus fallback
-    `漢字する`). Batch terbaru menambah bentuk turunan: `たい`, `たら`,
-    `たり`, `ば`, potensial/pasif, kausatif, kausatif-pasif, volitional,
-    imperatif, `なさい`, `ないで`, `なくて`, `ながら`, `ちゃった`/`じゃった`,
-    `そう`, dan `すぎる`. Stem turunan memakai ulang jalur `ます`.
-  → Anti false positive: fallback kamus polos hanya dipakai kalau kandidat
-    turunan gagal semua, sehingga `行きたい` → `行く`, `行ける` → `行く`, dan
-    `たべられる` → `たべる` (bukan 生き体 / 生ける / 食べられる). Regresi
-    `かえる`, `たべる`, dan `はなします` tetap dijaga. `normalize.js` punya
-    override `来させる` → `こさせる` (kuromoji salah baca `きた-`).
-  → Verifikasi akhir: `npm test` 174/174, `npm run build` lolos. Probe Jisho
-    sungguhan **57/57** (dulu 37/57). UI `#ubah-kata` headless Chrome:
-    `たべたい` → たべる/Bentuk たい, `たべさせる` → Bentuk kausatif,
-    `たかそう` → たかい/Bentuk そう, `行ける` → いく/Bentuk potensial,
-    `来させる` → くる/Bentuk kausatif, tanpa error console. Backend/kamus/
-    JMdict fallback sengaja tidak diubah.
-  → Menunggu: approve commit + push untuk seluruh engine + docs (histori.md
-    dan tunggakan_kerja.txt ikut bareng sesuai pilihan user). Jangan
-    commit/push tanpa approve baru.
-
-- [ ] Bab: tab Minna 1 (bab 1–25) dan Minna 2 (bab 26–50)
-  → File terdampak: frontend/src/routes/BabList.svelte,
-                    frontend/src/lib/bab-group.js,
-                    frontend/src/lib/bab-group.test.js,
-                    histori.md,
-                    tunggakan_kerja.txt
-  → Catatan: tab di atas daftar bab (hanya di `#bab`). Pengelompokan memakai
-    nomor dari nama bab, bukan ID (data lama tidak urut: id 14 = "Bab 13").
-    Default Minna 1, pilihan disimpan di `localStorage` (`bab-minna`).
-    Statistik, sortir, dan mode card/list mengikuti tab aktif.
-  → Verifikasi: `npm run build` lolos; `npm test` 123/123 (3 test baru).
-    Headless Chrome 375/768/1280 px: Minna 1 = 25 bab / 1365 kata / 1365
-    audio, Minna 2 = 0 bab + empty state, preferensi tab bertahan setelah
-    reload, tanpa overflow horizontal dan tanpa error console.
-  → Menunggu: user approve untuk commit + push.
-
-- [ ] Audio Player full-screen (`#audio`)
-  → File terdampak: frontend/src/App.svelte,
-                    frontend/src/routes/AudioPlayer.svelte,
-                    frontend/src/components/audio/*,
-                    frontend/src/lib/stores/audio-library.svelte.js,
-                    frontend/src/lib/player.js,
-                    frontend/src/lib/player-core.js,
-                    frontend/src/lib/player-tracks.js,
-                    frontend/src/lib/stores/player.js,
-                    histori.md,
-                    tunggakan_kerja.txt
-  → Catatan: UI mengendalikan `player.js` yang sudah ada (tanpa engine baru,
-    tanpa `<audio>` kedua). Tab Bab/Kanji, accordion lazy load, filter audio ready,
-    shuffle, repeat (mati/semua/satu), speed, putar semua/pilihan/grup/track.
-    Mini Player tetap sinkron dan hanya disembunyikan di `#audio`.
-  → Verifikasi: `npm run build` lolos; `npm test` 120/120; `go vet ./...` dan
-    `go test ./...` lolos. Headless Chrome 375/768/1280 px tanpa overflow
-    horizontal; lazy load hanya mengambil `/api/bab/20/kosakata` saat accordion
-    dibuka; sinkronisasi Mini Player `#audio` → `#bab` → `#audio` terjaga;
-    `Putar Pilihan (1)` memakai 1 grup dan menampilkan `1/22`; shuffle,
-    repeat, dan speed `1.5x` tersimpan.
-  → Menunggu: user approve untuk commit + push.
-
-- [ ] Kanji: default tab Lesson + tabel nyaman di mobile
-  → File terdampak: frontend/src/routes/Kanji.svelte,
-                    frontend/src/components/kanji/KanjiLessonTable.svelte,
-                    frontend/src/components/kanji/KanjiBabWordTable.svelte,
-                    frontend/src/components/kanji/KanjiBabCharTable.svelte,
-                    tunggakan_kerja.txt
-  → Catatan: tab awal sekarang "Kanji Lesson" dan urutan tab menaruh Lesson lebih dulu.
-    Di bawah breakpoint `lg`, tabel diganti baris kartu (satu/dua kolom) tanpa scroll
-    horizontal; tabel asli tetap tampil di desktop. Tombol aksi memakai target sentuh 44px.
-  → Verifikasi: `npm test` 120/120 dan `npm run build` lolos; dicek via headless Chrome
-    pada lebar 320, 375, 768, 1024, dan 1280 px (mode admin & non-admin, lesson/kata/karakter)
-    tanpa overflow horizontal halaman.
-  → Menunggu: user approve untuk commit + push.
-
-- [ ] Access log realtime untuk kunjungan via ngrok
-  → File terdampak: backend/internal/handlers/visit.go,
-                    backend/internal/handlers/visit_test.go,
-                    backend/internal/handlers/routes.go,
-                    frontend/src/lib/visit-log.js,
-                    frontend/src/App.svelte,
-                    frontend/vite.config.js,
-                    scripts/access-log.sh,
-                    scripts/access-log.py,
-                    histori.md
-  → Catatan: log satu baris berisi IP, halaman, device/OS/browser + model perangkat bila tersedia, dan lokasi (`Kota, Negara`) hasil lookup IP. Dilihat realtime di terminal lewat `./scripts/access-log.sh`.
-  → Verifikasi: `go build`, `go vet`, `go test ./...`, `npm run build` lolos; beacon via backend, proxy Vite, dan URL ngrok mencatat IP publik asli + lokasi; model dari Client Hints/UA tampil (`SM-S918B`, `Pixel 8`); browser headless memicu log `#/kanji`.
-  → Menunggu: user approve untuk commit + push.
-  → Catatan: user memilih **jangan** commit/push pada 4 November 2026 dan minta dibiarkan **uncommitted**; perubahan tetap di working directory. Format log sudah disederhanakan jadi satu baris + lokasi, lalu ditambah model perangkat.
+(kosong)
 
 ============================================================
 🚧 BLOCKER / CATATAN

@@ -324,6 +324,35 @@ User melaporkan bank kata masih terasa kurang. Probe 57 kata di `analyzeWord` me
 - UI `#ubah-kata` di headless Chrome: `たべたい` → **たべる / Bentuk たい**, `たべさせる` → **Bentuk kausatif**, `たかそう` → **たかい / Bentuk そう**, `行ける` → **いく / Bentuk potensial**, `来させる` → **くる / Bentuk kausatif**. Nol error console.
 - Backend, kamus, dan JMdict fallback masih sengaja tidak disentuh.
 
+## Update 7 Desember 2026 — Visual editorial, audio, dan push
+
+### Yang berubah
+
+- Tema visual editorial: heading **Georgia**, body **Cantarell**, label/romaji/angka **Roboto Mono**, data Jepang **Noto Sans JP**, art kanji **Noto Serif JP**. Tema **Sage** ditambahkan sebagai opsi; default tetap **orange**.
+- Dashboard dirombak mengikuti referensi `astra.philiaspace.my.id`: hero `✧`, kartu menu 3:4, statistik dan daftar bab bergaya editorial.
+- Halaman `#audio` baru: stage pemutar, cover vertikal, playlist Bab/Kanji, pilihan grup, shuffle/repeat/speed, dan tetap sinkron dengan Mini Player.
+- Generate modal menampilkan progres nyata, mempertahankan hitungan akhir, auto-close hanya saat sukses, dan mendaftar kotoba yang gagal.
+- Permukaan modal diratakan; tabel, form, dan matriks memakai tipografi mono untuk data.
+- Tab **Minna 1 / Minna 2** ditambahkan di halaman Kotoba, dan tab **Kanji Lesson** jadi pilihan awal dengan tabel kartu di mobile.
+
+### Commit
+
+| Commit | Isi |
+|--------|-----|
+| `830cb77` | Perluas reverse engine Perubahan Kata + docs |
+| `0ebfbe3` | Halaman audio, store playlist, dan perbaikan GenerateModal |
+| `888ecb3` | Visual editorial, font baru, dan tema Sage |
+| `2ab2414` | Tab Minna 1 / Minna 2 di halaman Kotoba |
+| `01c1e88` | Default tab Kanji Lesson + tabel mobile |
+| `bcbe92b` | Access log realtime via `POST /api/visit` |
+
+### Pengujian
+
+- `npm test` **174/174** dan `npm run build` lolos.
+- `go test ./...` lolos untuk access log.
+- Headless Chrome `#audio`: 33 grup / 69 track, tanpa error console atau overflow horizontal (1440px dan 500px).
+- Generate sukses auto-close ~1,85 detik; simulasi gagal tetap terbuka dan menampilkan `逃げます / Melarikan diri / Gagal uji coba (simulasi).`
+
 ## Status Roadmap
 
 | # | Modul | Bab | Status | Hasil utama |
